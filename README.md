@@ -57,7 +57,7 @@ draws the maps, and `app.js` does the rest.
 A tournament gets in one of four ways. The `Tournaments` sheet in `data/smash-series.xlsx` says which one
 for each tournament, in the "Found by" column.
 
-- **area**: it's within 30 miles of downtown Buffalo.
+- **area**: it's within 30 miles of downtown Buffalo. That distance is `radius` in `config.toml`.
 - **TO**: it's an online tournament run by a TO who's run at least 3 in the area. Online tournaments have no
   address, so this is the only way to find them.
 - **series**: its name has one of the series names listed in `config.toml`.
