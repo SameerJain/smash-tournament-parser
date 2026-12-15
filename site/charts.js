@@ -61,6 +61,17 @@ function openEvent(row) {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
+// dots and bars you can tab to, and open with Enter or Space, the same as clicking
+function clickable(node, onPick) {
+  node.setAttribute('tabindex', '0');
+  node.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onPick();
+    }
+  });
+}
+
 function inDateOrder(rows) {
   return [...rows].sort((a, b) => Date.parse(a.Date) - Date.parse(b.Date));
 }
@@ -168,6 +179,7 @@ function lineGroup(points, color, draw) {
     dot.addEventListener('mousemove', (event) => showTip(event, about));
     dot.addEventListener('mouseleave', hideTip);
     dot.addEventListener('click', () => openEvent(row));
+    clickable(dot, () => openEvent(row));
     group.append(dot);
   }
 
@@ -509,6 +521,7 @@ export function dateChart(rows, { value, about, onStep = null }) {
       dot.addEventListener('mousemove', (event) => showTip(event, words));
       dot.addEventListener('mouseleave', hideTip);
       dot.addEventListener('click', () => openEvent(spot.row));
+      clickable(dot, () => openEvent(spot.row));
       group.append(dot);
     }
     groups[name] = group;
@@ -561,11 +574,13 @@ export function barChart(rows, { label, value, details = [], onPick, color = 'va
     bar.addEventListener('mousemove', (event) => showTip(event, lines));
     bar.addEventListener('mouseleave', hideTip);
     if (onPick) {
-      bar.addEventListener('click', () => {
+      const pick = () => {
         chart.querySelectorAll('.bar').forEach((other) => other.classList.remove('on'));
         bar.classList.add('on');
         onPick(row, bar);
-      });
+      };
+      bar.addEventListener('click', pick);
+      clickable(bar, pick);
     }
 
     chart.append(bar);
@@ -601,6 +616,7 @@ export function eventStrip(rows, most) {
     bar.addEventListener('mousemove', (event) => showTip(event, about));
     bar.addEventListener('mouseleave', hideTip);
     bar.addEventListener('click', () => openEvent(row));
+    clickable(bar, () => openEvent(row));
     chart.append(bar);
   });
   return scrollBox(chart);

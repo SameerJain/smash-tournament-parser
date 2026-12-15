@@ -269,5 +269,5 @@ upset_fewest_sets = 10
 
 [deploy]
 # what "python backend/update.py --deploy" runs once the new pages are ready. GUIDE.md has one for each host.
-# empty does nothing
-command = ""
+# empty does nothing. this one puts the same site/ on both vercel projects it has always lived on
+command = "vercel link --project ub-smash --yes && vercel deploy --prod site && vercel link --project monday-night-smashball --yes && vercel deploy --prod site"

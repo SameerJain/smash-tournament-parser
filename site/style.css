@@ -372,6 +372,11 @@ svg text {
 .dot:hover {
   r: 5;
 }
+.dot:focus,
+.bar:focus {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
 .line .average {
   stroke: var(--chart-average);
   stroke-dasharray: 6, 3;
