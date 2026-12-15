@@ -9,3 +9,5 @@
 __pycache__/
 .vercel/
 .ruff_cache/
+.vercel
+.env*
