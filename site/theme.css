@@ -1,0 +1,99 @@
+/* Every color, font and size you'd want to change is in this file. style.css and the charts only use these names, so
+   a change here shows up everywhere.
+
+   To recolor a game's pages, change its one --game color. The background, cards, lines, table headings, links and
+   buttons are all mixed from it, for light and dark. */
+
+:root {
+  --game: #1e40af; /* Ultimate, and any game without a color of its own */
+}
+:root[data-game="Melee"] { --game: #7134b5; }
+:root[data-game="Smash 64"] { --game: #b4321f; }
+:root[data-game="Brawl"] { --game: #52606d; }
+:root[data-game="Super Smash Bros. for Wii U"] { --game: #0369a1; }
+:root[data-game="P+/PM"] { --game: #0f766e; }
+:root[data-game="Rivals of Aether"] { --game: #a8560a; }
+:root[data-game="Rivals of Aether II"] { --game: #b0185c; }
+
+:root {
+  /* ---- type and shape */
+  --font: Arial, Helvetica, sans-serif;
+  --text-size: 14px;
+  --corner: 2px; /* 0 is square, 8px is round */
+  --page-width: 1300px;
+  --menu-width: 160px;
+
+  /* ---- light colors. the percent is how much of the game's color goes in */
+  --accent: var(--game); /* links, picked buttons, bars */
+  --on-accent: #fff; /* words on top of it */
+  --page: color-mix(in srgb, var(--game) 9%, #fff);
+  --card: color-mix(in srgb, var(--game) 2.5%, #fff);
+  --line: color-mix(in srgb, var(--game) 26%, #fff);
+  --head: color-mix(in srgb, var(--game) 14%, #fff); /* table headings */
+  --head-hover: color-mix(in srgb, var(--game) 22%, #fff);
+  --text: color-mix(in srgb, var(--game) 30%, #10151f);
+  --faint: color-mix(in srgb, var(--game) 22%, #5a6270); /* notes and labels */
+  --shadow: #0003;
+  --behind-popup: #0007;
+
+  /* ---- charts. each line takes the next color, and starts over after the last */
+  --chart-1: #4c78a8;
+  --chart-2: #d9730d;
+  --chart-3: #3f8f3a;
+  --chart-4: #d1495b;
+  --chart-5: #2a9d97;
+  --chart-6: #9a5b8f;
+  --chart-7: #8a6248;
+  --chart-8: #c2528b;
+  --chart-rest: #9a938e; /* Everything else */
+  --chart-average: #e8830c;
+  --chart-trend: #8a5fc0;
+  --chart-year: #2c9a2a;
+  --chart-top: #d62f45; /* the biggest event */
+  --chart-grid: var(--line);
+  --chart-band: color-mix(in srgb, var(--game) 6%, transparent); /* every other year */
+
+  /* ---- bars, by what they count */
+  --bar: var(--accent);
+  --bar-events: #6aada4;
+  --bar-wins: #4f9a48;
+  --bar-games: #4c78a8;
+  --bar-rate: #d8b21f;
+  --bar-back: transparent;
+
+  /* ---- everything else */
+  --play: #e8830c;
+  --on-play: #221200;
+  --good: #2ca02a; /* matchups above 50% */
+  --bad: #e45756; /* and below */
+  --lit-line: #ffc4004d; /* a clicked matrix cell's row and column */
+  --lit-cell: #ffa0008c;
+  --lit-edge: #e65100;
+}
+
+/* ---- dark. the Dark button turns this on, and so does a computer that's set to dark */
+:root[data-theme="dark"] {
+  --accent: color-mix(in srgb, var(--game) 45%, #fff);
+  --on-accent: #10131a;
+  --page: color-mix(in srgb, var(--game) 16%, #0b0d12);
+  --card: color-mix(in srgb, var(--game) 22%, #12151c);
+  --line: color-mix(in srgb, var(--game) 34%, #39404c);
+  --head: color-mix(in srgb, var(--game) 32%, #1b2029);
+  --head-hover: color-mix(in srgb, var(--game) 42%, #262c37);
+  --text: color-mix(in srgb, var(--game) 10%, #f4f6fa);
+  --faint: color-mix(in srgb, var(--game) 18%, #b9c0cc);
+  --shadow: #000a;
+
+  --chart-1: #7ea6d4;
+  --chart-2: #f59b4a;
+  --chart-3: #73c06d;
+  --chart-4: #f0808f;
+  --chart-5: #63cdc6;
+  --chart-6: #cd92c2;
+  --chart-7: #c49a7e;
+  --chart-8: #f08fc0;
+  --chart-trend: #b795e6;
+  --chart-year: #63c960;
+  --chart-top: #ff6b7d;
+  --bar-games: #7ea6d4;
+}

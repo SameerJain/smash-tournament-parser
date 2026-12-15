@@ -1,7 +1,8 @@
 """Every request to start.gg's API.
 
 Needs a start.gg token: STARTGG_TOKEN=... in a .env file in the main folder, or in the environment.
-start.gg allows 80 requests a minute, so ask() waits a little between requests.
+start.gg allows 80 requests a minute, so ask() waits a little between them. To get something new from start.gg, add
+a function here that calls ask() with a query. https://developer.start.gg/docs/intro has the fields there are.
 """
 
 import json
@@ -10,14 +11,14 @@ import time
 
 import requests
 
-from settings import CONFIG, PROJECT_SLUG, ROOT
+from settings import ROOT, SITE_NAME, option, slugify
 
 API = "https://api.start.gg/gql/alpha"
-GAMES = CONFIG["scraper"]["games"]
-SECONDS_BETWEEN_REQUESTS = 1.1
+GAMES = option("scraper", "games", [1386])
+SECONDS_BETWEEN_REQUESTS = option("scraper", "seconds_between_requests", 1.1)
 
 session = requests.Session()
-session.headers["User-Agent"] = PROJECT_SLUG
+session.headers["User-Agent"] = slugify(SITE_NAME)
 last_request = 0
 
 

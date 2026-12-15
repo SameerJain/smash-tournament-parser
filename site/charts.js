@@ -1,15 +1,7 @@
-// The charts: attendance over time, bars, and a strip of every event in a year.
-// They're plain SVG. Hovering shows the numbers, and clicking does something:
-// opens the event, or filters the list.
+// The charts: players at every event over time, bars, a strip of every event in a year, and
+// sideways bars with long names. They're plain SVG, colored by the names in theme.css.
+// Hovering shows the numbers, and clicking opens the event or filters the list.
 
-const COLORS = [
-  '#4c78a8', '#f58518', '#54a24b', '#e45756',
-  '#72b7b2', '#b279a2', '#9d755d', '#ff9da6',
-];
-const GRAY = '#bab0ac';
-const AVG_COLOR = '#f28e2b';
-const WHOLE_COLOR = '#9467bd';
-const YEAR_COLOR = '#2ca02a';
 let chartCount = 0;
 
 function svg(tag, attributes = {}) {
@@ -73,28 +65,47 @@ function inDateOrder(rows) {
   return [...rows].sort((a, b) => Date.parse(a.Date) - Date.parse(b.Date));
 }
 
+// a subtle background band for every other calendar year
+function yearBands(chart, draw, height, bottom) {
+  const firstYear = new Date(draw.first).getUTCFullYear();
+  const lastYear = new Date(draw.last).getUTCFullYear();
+  for (let year = firstYear; year <= lastYear; year++) {
+    if ((year - firstYear) % 2 === 0) continue;
+    const start = Math.max(draw.first, Date.UTC(year, 0, 1));
+    const end = Math.min(draw.last, Date.UTC(year + 1, 0, 1));
+    if (end <= start) continue;
+    chart.append(svg('rect', {
+      x: draw.x(start),
+      y: 6,
+      width: draw.x(end) - draw.x(start),
+      height: height - bottom - 6,
+      class: 'band',
+    }));
+  }
+}
+
 // the grid lines, the numbers down the side, and the years along the bottom
 function axisGrid(chart, draw, top, width, height) {
-  const { x, y, first, last } = draw;
+  const { x, y } = draw;
   for (let i = 0; i <= 4; i++) {
     const value = (top / 4) * i;
-    const line = svg('line', {
-      x1: draw.left, x2: width - 10,
-      y1: y(value), y2: y(value),
+    chart.append(svg('line', {
+      x1: draw.left,
+      x2: width - 10,
+      y1: y(value),
+      y2: y(value),
       class: 'grid',
-    });
-    chart.append(line);
-    const label = text(draw.left - 6, y(value) + 4, Math.round(value), {
+    }));
+    chart.append(text(draw.left - 6, y(value) + 4, Math.round(value), {
       'text-anchor': 'end',
-    });
-    chart.append(label);
+    }));
   }
 
-  const firstYear = new Date(first).getFullYear();
-  const lastYear = new Date(last).getFullYear();
+  const firstYear = new Date(draw.first).getUTCFullYear();
+  const lastYear = new Date(draw.last).getUTCFullYear();
   const yearStep = lastYear - firstYear > 10 ? 2 : 1;
   for (let year = firstYear + 1; year <= lastYear; year += yearStep) {
-    const at = x(Date.parse(`${year}-01-01`));
+    const at = x(Date.UTC(year, 0, 1));
     chart.append(text(at, height - 6, year, { 'text-anchor': 'middle' }));
   }
 }
@@ -117,31 +128,29 @@ function yearTrends(group, ordered, draw) {
     const y1 = fitY(fit, start);
     const x2 = x(end);
     const y2 = fitY(fit, end);
-    const line = svg('line', {
-      x1, y1, x2, y2,
-      stroke: YEAR_COLOR, 'stroke-width': 1.5, class: 'ov-year',
-    });
-    group.append(line);
+    group.append(svg('line', {
+      x1, y1, x2, y2, class: 'year-trend',
+    }));
     for (const [pointX, pointY] of [[x1, y1], [x2, y2]]) {
       const points =
-        `${pointX},${pointY - 6} ${pointX - 5},${pointY + 4} ` +
-        `${pointX + 5},${pointY + 4}`;
-      const triangle = svg('polygon', {
-        points,
-        fill: YEAR_COLOR, stroke: 'none', class: 'ov-year',
-      });
-      group.append(triangle);
+        `${pointX},${pointY - 6} ${pointX - 5},${pointY + 4} ${pointX + 5},${pointY + 4}`;
+      group.append(svg('polygon', { points, class: 'year-trend' }));
     }
   }
+}
+
+// a line's color name from theme.css, in order, starting over after the eighth
+function lineColor(index, name) {
+  if (name === 'Everything else') return 'var(--chart-rest)';
+  return `var(--chart-${(index % 8) + 1})`;
 }
 
 // one line's worth of the chart: its dots, the joined-up path if it has one, its 10-event
 // average, and its trend lines. draw carries the chart's scales
 function lineGroup(points, color, draw) {
   const { x, y, fitY, clipId } = draw;
-  const group = svg('g', {
-    fill: color, stroke: color, 'clip-path': `url(#${clipId})`,
-  });
+  const group = svg('g', { 'clip-path': `url(#${clipId})`, class: 'line' });
+  group.style.setProperty('--color', color);
 
   if (points.some((row) => row._joined)) {
     const path = points.map((row, n) => {
@@ -149,9 +158,7 @@ function lineGroup(points, color, draw) {
       const pointY = y(row.Players).toFixed(1);
       return `${n ? 'L' : 'M'}${pointX},${pointY}`;
     }).join('');
-    group.append(svg('path', {
-      d: path, fill: 'none', 'stroke-width': 1.5, class: 'ov-raw',
-    }));
+    group.append(svg('path', { d: path, class: 'raw' }));
   }
   for (const row of points) {
     const dot = svg('circle', {
@@ -177,19 +184,17 @@ function lineGroup(points, color, draw) {
     const pointY = y(average).toFixed(1);
     return `${n ? 'L' : 'M'}${pointX},${pointY}`;
   }).join('');
-  group.append(svg('path', {
-    d: averagePath, fill: 'none', stroke: AVG_COLOR,
-    'stroke-width': 1.5, 'stroke-dasharray': '6,3', class: 'ov-avg',
-  }));
+  group.append(svg('path', { d: averagePath, class: 'average' }));
 
   if (ordered.length > 1) {
     const times = ordered.map((row) => Date.parse(row.Date));
     const whole = trendLine(ordered);
     group.append(svg('line', {
-      x1: x(times[0]), y1: fitY(whole, times[0]),
+      x1: x(times[0]),
+      y1: fitY(whole, times[0]),
       x2: x(times[times.length - 1]),
       y2: fitY(whole, times[times.length - 1]),
-      stroke: WHOLE_COLOR, 'stroke-width': 1.5, class: 'ov-whole',
+      class: 'trend',
     }));
     yearTrends(group, ordered, draw);
   }
@@ -197,32 +202,27 @@ function lineGroup(points, color, draw) {
 }
 
 // the names under the chart. clicking one fades the other lines
-function lineKey(chart, names, groups) {
-  const key = document.createElement('div');
-  key.className = 'key';
-  if (names.length > 1) {
-    for (const name of names) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = name;
-      const color = groups[name].getAttribute('fill');
-      button.style.setProperty('--color', color);
-      button.addEventListener('click', () => {
-        const on = !button.classList.contains('on');
-        key.querySelectorAll('button').forEach((other) => {
-          other.classList.remove('on');
-        });
-        Object.values(groups).forEach((group) => {
-          group.classList.remove('on');
-        });
-        chart.classList.toggle('focused', on);
-        button.classList.toggle('on', on);
-        groups[name].classList.toggle('on', on);
-      });
-      key.append(button);
-    }
+function lineLegend(chart, names, groups) {
+  if (names.length <= 1) return null;
+  const legend = document.createElement('div');
+  legend.className = 'line-legend';
+  for (const name of names) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const swatch = document.createElement('i');
+    swatch.style.setProperty('--color', groups[name].style.getPropertyValue('--color'));
+    button.append(swatch, document.createTextNode(name));
+    button.addEventListener('click', () => {
+      const on = !button.classList.contains('on');
+      legend.querySelectorAll('button').forEach((other) => other.classList.remove('on'));
+      Object.values(groups).forEach((group) => group.classList.remove('on'));
+      chart.classList.toggle('focused', on);
+      button.classList.toggle('on', on);
+      groups[name].classList.toggle('on', on);
+    });
+    legend.append(button);
   }
-  return key;
+  return legend;
 }
 
 // the boxes above the chart that turn layers on and off
@@ -231,10 +231,10 @@ function showToggles(chart) {
   toggles.className = 'toggles';
   toggles.append(document.createTextNode('Show: '));
   const layers = [
-    ['attendance', '.ov-raw, .dot'],
-    ['average', '.ov-avg'],
-    ['whole trend', '.ov-whole'],
-    ['yearly trends', '.ov-year'],
+    ['attendance', '.raw, .dot, .top-dot, .top-words'],
+    ['average', '.average'],
+    ['whole trend', '.trend'],
+    ['yearly trends', '.year-trend'],
   ];
   for (const [label, selector] of layers) {
     const tick = document.createElement('input');
@@ -301,12 +301,11 @@ function playerControls(steps, box, showStep) {
 
   const play = document.createElement('button');
   play.type = 'button';
-  play.className = 'playbtn';
+  play.className = 'play';
   play.textContent = 'Play';
 
   const slider = document.createElement('input');
   slider.type = 'range';
-  slider.className = 'playrange';
   slider.min = '0';
   slider.max = String(lastStep);
   slider.value = String(lastStep);
@@ -322,11 +321,9 @@ function playerControls(steps, box, showStep) {
     speed.append(option);
   }
   const speedLabel = document.createElement('label');
-  speedLabel.className = 'playspeed';
   speedLabel.append(document.createTextNode('Speed '), speed);
 
   const now = document.createElement('span');
-  now.className = 'playnow';
   now.setAttribute('aria-live', 'polite');
 
   const playbar = document.createElement('div');
@@ -343,7 +340,7 @@ function playerControls(steps, box, showStep) {
     slider.value = String(i);
     now.textContent = showStep(i);
   };
-  // the All page has over a thousand events, so playing steps over several at a time
+  // the combined page can have over a thousand events, so playing steps over several at a time
   const step = Math.max(1, Math.round(steps.length / 200));
   const run = () => {
     timer = setInterval(() => {
@@ -371,6 +368,7 @@ function playerControls(steps, box, showStep) {
     show(Math.max(0, Math.min(lastStep, Number(slider.value))));
   });
 
+  show(lastStep);
   return playbar;
 }
 
@@ -392,6 +390,7 @@ function timeChart(rows, top) {
 
   const chart = svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'line-chart' });
   const draw = { x, y, left, first, last };
+  yearBands(chart, draw, height, bottom);
   axisGrid(chart, draw, top, width, height);
 
   chartCount += 1;
@@ -416,6 +415,13 @@ function rowsByLine(rows) {
   return lines;
 }
 
+function scrollBox(child) {
+  const box = document.createElement('div');
+  box.className = 'scroll';
+  box.append(child);
+  return box;
+}
+
 // Players at every event over time. rows have Date, Event, Players, _line (which line) and
 // _joined (draw it as a line, or just dots). Each line also gets its 10-event average and
 // straight-line trends, whole and per calendar year. Clicking a name in the key fades the
@@ -423,6 +429,7 @@ function rowsByLine(rows) {
 // the events in date order, showing the lines up to that event and counting up the tally
 // under it. The drawing of each piece is in the helpers above.
 export function lineChart(rows) {
+  if (!rows.length) return document.createElement('div');
   const top = roundUp(Math.max(...rows.map((row) => row.Players)));
   const { chart, draw, revealTo } = timeChart(rows, top);
   // a trend fit can run past the top or under the axis on a short run, so keep its ends on the chart
@@ -439,11 +446,20 @@ export function lineChart(rows) {
 
   const groups = {};
   names.forEach((name, i) => {
-    const color = name === 'Everything else' ? GRAY : COLORS[i % COLORS.length];
-    const group = lineGroup(lines.get(name), color, draw);
+    const group = lineGroup(lines.get(name), lineColor(i, name), draw);
     groups[name] = group;
     chart.append(group);
   });
+
+  // mark the biggest single crowd on the chart
+  const biggest = rows.reduce((best, row) => (row.Players > best.Players ? row : best), rows[0]);
+  const topX = draw.x(Date.parse(biggest.Date));
+  const topY = draw.y(biggest.Players);
+  chart.append(svg('circle', { cx: topX, cy: topY, r: 5, class: 'top-dot' }));
+  chart.append(text(topX, Math.max(12, topY - 8), biggest.Players, {
+    class: 'top-words',
+    'text-anchor': 'middle',
+  }));
 
   const box = document.createElement('div');
   const steps = inDateOrder(rows);
@@ -455,7 +471,13 @@ export function lineChart(rows) {
     return `${row.Date} · ${row.Event} · ${row.Players} players`;
   });
 
-  box.append(showToggles(chart), playbar, tally, chart, lineKey(chart, names, groups));
+  box.append(
+    showToggles(chart),
+    playbar,
+    tally,
+    scrollBox(chart),
+    lineLegend(chart, names, groups) ?? document.createTextNode(''),
+  );
   return box;
 }
 
@@ -464,23 +486,23 @@ export function lineChart(rows) {
 // onStep, when there is one, adds a play button, and hears the event it's on, or nothing once
 // it's at the end. Clicking a dot opens the event.
 export function dateChart(rows, { value, about, onStep = null }) {
+  if (!rows.length) return document.createElement('div');
   const top = roundUp(Math.max(...rows.map((row) => row[value]), 1));
   const { chart, draw, revealTo } = timeChart(rows, top);
 
   const groups = {};
   const lines = rowsByLine(inDateOrder(rows));
   [...lines.keys()].forEach((name, i) => {
-    const color = COLORS[i % COLORS.length];
-    const group = svg('g', {
-      fill: color, stroke: color, 'clip-path': `url(#${draw.clipId})`,
-    });
+    const color = lineColor(i, name);
+    const group = svg('g', { 'clip-path': `url(#${draw.clipId})`, class: 'line' });
+    group.style.setProperty('--color', color);
     const spots = lines.get(name).map((row) => ({
       row,
       x: draw.x(Date.parse(row.Date)).toFixed(1),
       y: draw.y(row[value]).toFixed(1),
     }));
     const path = spots.map((spot, n) => `${n ? 'L' : 'M'}${spot.x},${spot.y}`);
-    group.append(svg('path', { d: path.join(''), fill: 'none', 'stroke-width': 1.5 }));
+    group.append(svg('path', { d: path.join('') }));
     for (const spot of spots) {
       const dot = svg('circle', { cx: spot.x, cy: spot.y, r: 3, class: 'dot' });
       const words = about(spot.row);
@@ -504,13 +526,16 @@ export function dateChart(rows, { value, about, onStep = null }) {
     });
     box.append(playbar);
   }
-  box.append(chart, lineKey(chart, Object.keys(groups), groups));
+  box.append(scrollBox(chart));
+  const legend = lineLegend(chart, Object.keys(groups), groups);
+  if (legend) box.append(legend);
   return box;
 }
 
 // Bars, one per row. label and value are column names. Hovering shows the value, and
 // clicking calls onPick(row, bar) when there is one.
-export function barChart(rows, { label, value, details = [], onPick }) {
+export function barChart(rows, { label, value, details = [], onPick, color = 'var(--bar)' }) {
+  if (!rows.length) return document.createElement('div');
   const width = 640;
   const height = 190;
   const bottom = 22;
@@ -518,6 +543,7 @@ export function barChart(rows, { label, value, details = [], onPick }) {
   const step = width / rows.length;
 
   const chart = svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'bar-chart' });
+  chart.style.setProperty('--color', color);
   rows.forEach((row, i) => {
     const barHeight = (row[value] / top) * (height - bottom - 18);
     const barWidth = Math.min(step * 0.7, 60);
@@ -547,14 +573,8 @@ export function barChart(rows, { label, value, details = [], onPick }) {
     const labelEvery = Math.ceil(rows.length / 25);
     if (i % labelEvery === 0) {
       const at = barX + barWidth / 2;
-      const above = text(at, barY - 4, row[value], {
-        'text-anchor': 'middle',
-      });
-      chart.append(above);
-      const below = text(at, height - 6, row[label], {
-        'text-anchor': 'middle',
-      });
-      chart.append(below);
+      chart.append(text(at, barY - 4, row[value], { 'text-anchor': 'middle' }));
+      chart.append(text(at, height - 6, row[label], { 'text-anchor': 'middle' }));
     }
   });
   return chart;
@@ -583,15 +603,16 @@ export function eventStrip(rows, most) {
     bar.addEventListener('click', () => openEvent(row));
     chart.append(bar);
   });
-  return chart;
+  return scrollBox(chart);
 }
 
 // Bars lying down, one per row, for rows with names too long to fit under a bar. value is the
 // column they're as long as, full is the value that fills the whole width, and words(row) is
 // what's written at the end of each one.
-export function sideBars(rows, { label, value, full, words, pictureOf = () => null }) {
+export function sideBars(rows, { label, value, full, words, pictureOf = () => null, color = null }) {
   const box = document.createElement('div');
   box.className = 'side-bars';
+  if (color) box.style.setProperty('--color', color);
   for (const row of rows) {
     const name = document.createElement('span');
     name.className = 'side-name';
@@ -602,7 +623,8 @@ export function sideBars(rows, { label, value, full, words, pictureOf = () => nu
     const bar = document.createElement('span');
     bar.className = 'side-bar';
     const fill = document.createElement('i');
-    fill.style.width = `${(100 * row[value]) / full}%`;
+    const width = full ? (100 * row[value]) / full : 0;
+    fill.style.width = `${Math.max(0, Math.min(100, width))}%`;
     bar.append(fill);
 
     const end = document.createElement('span');

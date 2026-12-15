@@ -8,26 +8,32 @@
       content="default-src 'none'; script-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js; style-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css; img-src 'self' data: https://images.start.gg https://tile.openstreetmap.org; connect-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <title>start.gg tournament series parser</title>
+    <title>Tournament series</title>
+    <link rel="icon" href="data:," />
+    <!-- theme.css has the colors, fonts and sizes. style.css has the layout -->
+    <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
   </head>
   <body>
-    <header>
-      <p class="project-name">start.gg tournament series parser</p>
-      <h1 id="title">start.gg tournament series parser</h1>
-      <div class="pickers">
-        <select id="pages" aria-label="Page"></select>
-      </div>
-      <div id="views"></div>
-    </header>
+    <div id="toolbar">
+      <button type="button" id="menu-button" aria-controls="menu" aria-expanded="true">Menu</button>
+      <button type="button" id="dark-button">Dark</button>
+    </div>
+    <nav id="menu" aria-label="Sections"></nav>
 
-    <div class="layout">
-      <nav id="sections" aria-label="Sections"></nav>
+    <div id="content">
+      <header>
+        <p id="project-name"></p>
+        <h1 id="title"></h1>
+        <p id="lede"></p>
+        <label class="picker">Series <select id="pages"></select></label>
+      </header>
+      <section id="options" class="card" aria-label="Options"></section>
       <main id="cards"></main>
+      <footer id="updated"></footer>
     </div>
 
-    <footer id="updated"></footer>
     <div id="tip" hidden></div>
   </body>
 </html>

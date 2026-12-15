@@ -1,131 +1,273 @@
-# What backend/scrape.py pulls from start.gg. Change anything here, then run: python backend/update.py
+# Everything about your site, top to bottom: what it's called, which tournaments it follows, and what its pages show.
+# Change anything here and run: python backend/update.py
+#
+# A line starting with # is only a note. Any line here can be deleted, and the usual choice is used instead.
+# Colors and fonts are in site/theme.css. Who's who is in people.toml.
 
-# the name on the site and on the workbook in data/
-[project]
+
+# ---------------------------------------------------------------- your site
+
+[site]
 name = "start.gg tournament series parser"
+# one sentence, for the top of a page and for what people see when the link is posted somewhere
+description = "Results, attendance and players from Smash tournament series across upstate New York."
+# where your site lives once it's online, like "https://my-series.vercel.app". link previews need it
+address = ""
+# dates and times on the site are in this time zone
+time_zone = "America/New_York"
 
-# To follow series wherever they happen instead of an area, delete the whole [area] section
-# and list the series under scraper.series below.
-# every Smash tournament within this distance of this point. center is latitude,longitude, and radius is
-# in miles, like "50mi". the next update adds anything newly in range and drops anything now out of it
-[area]
+
+# ---------------------------------------------------------------- which tournaments
+
+# There are two ways to pick tournaments. Use either one, or both.
+#
+# 1. By place. An area is a point on the map, as latitude,longitude, and how many miles around it to look. Right-click
+#    anywhere on Google Maps to copy its latitude and longitude. "series" keeps only the tournaments with one of those
+#    names in theirs, and an area without it keeps every tournament there.
+#
+# 2. By name, anywhere in the world. That's the "series" list under [scraper].
+#
+# To follow one series, like Monday Night SmashBall, delete every area but its own. The site then opens on that series
+# and has no other pages. With more areas, the list of pages goes in the order they're in here.
+
+[[areas]]
+name = "Buffalo"
+center = "42.8864,-78.8784"
+radius = "25mi"
+series = [
+  "Monday Night Smash",
+  "UB Smash",
+  "Smash Royale",
+  "UB Esports",
+  "UB Playing Melee",
+  "Melee at UB",
+  "Melee @ UB",
+  "Buffalo Smash Space Program",
+]
+
+[[areas]]
 name = "Buffalo"
 center = "43.1566,-77.6088"
 radius = "30mi"
 
+[[areas]]
+name = "Syracuse"
+center = "43.0481,-76.1474"
+radius = "25mi"
+series = ["Orange Crate", "Runback Wednesday", "Smash at LTL", "Kombat Cuse"]
+
+[[areas]]
+name = "Ithaca and Elmira"
+center = "42.4440,-76.5019"
+radius = "35mi"
+series = ["Cornell SSB", "The Smash Lab", "City of Mash"]
+
+[[areas]]
+name = "Binghamton"
+center = "42.0987,-75.9180"
+radius = "25mi"
+series = ["Hype Waves", "Bearcat Brawl", "Binghamton eSports"]
+
+[[areas]]
+name = "Oneonta"
+center = "42.4529,-75.0638"
+radius = "15mi"
+series = ["Enter the Lair"]
+
+[[areas]]
+name = "Albany and Troy"
+center = "42.6526,-73.7562"
+radius = "25mi"
+series = ["Immortal Fight Night", "CR Clash", "RPI"]
+
+[[areas]]
+name = "Watertown"
+center = "43.9748,-75.9108"
+radius = "15mi"
+series = ["Nook Knockout"]
+
+[[areas]]
+name = "Potsdam and Canton"
+center = "44.6698,-74.9813"
+radius = "20mi"
+series = ["CU in Bracket", "Top Blastzone"]
+
+
 [scraper]
-# start.gg game ids: 1 Melee, 2 Project M, 3 Smash 4 (Wii U), 29 Smash 4 (3DS), 4 Smash 64, 5 Brawl, 1386 Ultimate,
-# 33602 P+/PM, 24 Rivals of Aether, 53945 Rivals of Aether II
+# start.gg's numbers for the games to pull in:
+#   1 Melee               1386 Ultimate      24 Rivals of Aether
+#   2 Project M           4 Smash 64         53945 Rivals of Aether II
+#   3 Smash 4 (Wii U)     5 Brawl            33602 P+/PM
+#   29 Smash 4 (3DS)
+# any start.gg game works. its number is in the address when you filter start.gg's tournament search by it
 games = [1, 2, 3, 29, 4, 5, 1386, 33602, 24, 53945]
 
-# online events have no address, so they only turn up through the TOs who run them. anyone who ran this many
-# tournaments in the area counts as local, and their online events get pulled in too
-local_to = 3
-
-# brackets this new get pulled again on every run, since a TO can still fix results
-recheck_days = 14
-
-# series to pull in wherever they are, by a bit of their name. every tournament with this in its name counts.
-# with no [area] above, this list is the whole search
+# series to pull in wherever they are, by a bit of their name. a common name brings in strangers' tournaments too, so
+# put those in an area above instead
 series = [
   # "Tech Chase Tuesday",
 ]
 
-# single tournaments by their start.gg link, like "tournament/the-prowling-grounds-37"
+# single tournaments to pull in or leave out, by their start.gg link
 add = []
 skip = []
 
+# an online tournament has no address, so no area finds it. they turn up through the TOs who run them instead: anyone
+# who ran this many tournaments in an area counts as local, and their online ones come in too
+local_to = 3
+
+# a bracket with fewer entrants than this never really ran
+fewest_entrants = 2
+
+# a bracket this many days old or newer is pulled again on every update, since TOs fix results
+recheck_days = 14
+
+# start.gg allows 80 requests a minute for each token, and this stays under it. go higher if something else uses
+# your token too
+seconds_between_requests = 1.1
+
+
+# ---------------------------------------------------------------- sorting them out
+
+# A tournament's series is its name without the number, week or subtitle, so "Tech Chase Tuesday #142" is in Tech Chase
+# Tuesday. When that comes out wrong, fix it here: any tournament with the words on the left in its name goes in the
+# series on the right. The first line that fits is the one that counts.
 [series_names]
-# series are named from their tournaments: "Tech Chase Tuesday #142" goes in Tech Chase Tuesday. when one comes out
-# wrong, fix it here. any tournament with the text on the left in its name goes in the series on the right
-# "AGN Roc City" = "Roc City Run Back"
+"RPI" = "RPI Smash"
+"Monday Night Smash" = "Monday Night SmashBall"
+# one club under many names since 2019, so it's one series here
+"UB Smash" = "UB Smash"
+"Smash Royale" = "UB Smash"
+"UB Esports" = "UB Smash"
+"UB Playing Melee" = "UB Smash"
+"Melee at UB" = "UB Smash"
+"Melee @ UB" = "UB Smash"
+"Buffalo Smash Space Program" = "Buffalo Smash Space Program"
+"Smash at LTL" = "Smash at LTL"
+"Orange Crate" = "Orange Crate"
+"Cornell SSB" = "Cornell Smash"
+"City of Mash" = "City of Mash"
+"Hype Waves" = "Hype Waves"
+"Enter the Lair" = "Enter the Lair"
+"Immortal Fight Night" = "Immortal Fight Night"
+"CR Clash" = "CR Clash"
+
+# The sentence under a series' name at the top of its page. One without a line here gets a plain one.
+[about]
+"UB Smash" = "The University at Buffalo's Smash club, under every name it has had since 2019."
+
+[brackets]
+# One tournament can have many brackets. The main one, which decides who won and who made top 8, is the biggest with
+# one of these words in its name and none of the side words.
+main = ["singles"]
+side = ["redemption", "amateur", "ladder"]
+# brackets where people didn't pick their own character, so they say nothing about who's favored to win
+odd_rules = ["squad strike", "random", "magic hat", "reverse mains"]
+# a tournament with these words in its name is an off week, and the site can show on and off weeks apart
+off_week = ["off week"]
+
+
+# ---------------------------------------------------------------- which pages there are
 
 [pages]
 # a series needs this many tournaments for a page of its own. the rest go together on the Misc. events page
 series_min = 2
 
-# the combined page at the front puts several series together on one page, so they can be compared and
-# highlighted against each other. "all" is every series that gets its own page, a list of series names is
-# just those series, and false turns the combined page off
+# the Compare series page puts several series side by side. "all" is every series with its own page, a list of names
+# is just those, and false leaves the page out
 combined = "all"
 
-# on the combined page's attendance chart, this many series get their own line and the rest are single dots.
-# clicking a series name under the chart highlights just that line
+# on that page's attendance chart, this many series get a line of their own and the rest are dots
 highlight_series = 5
 
-# under the combined page's attendance chart, a box for every series. ticking a few draws just their lines and
-# compares them in a table, counting each player once however many of them they went to. false hides the boxes
+# under that chart, a box for every series. ticking a few compares just those, and counts each player once however many
+# of them they went to
 compare_series = true
 
-[matrix]
-# the matchup matrix shows this many characters, the most played ones in the view
-max_characters = 20
 
-[characters]
-# the win rate chart leaves out characters with fewer games than this. the table under it still lists them
-win_rate_games = 20
+# ---------------------------------------------------------------- what's on them
 
-[next_event]
-# the Next event card looks this many days ahead. locals go up a week or two early, and regionals months early
-days = 180
-
-# the Notable upsets card lists sets won by someone who had little chance, going by both players' results before it
-[upsets]
-# both players need this many sets on record before it, since a chance off a few sets means little
-min_sets = 10
-# only sets where the winner had less than this chance, in percent
-under = 30
-# how many to list
-most = 10
-
-# which cards the parser works out for each page. set one to false and it is left out of the page files,
-# so the site does not show it. a card that is not listed here counts as on
+# Every card on a page, in no special order. false takes it off the site. The order and titles are at the top of
+# site/app.js. A card with no rows for a view is left off that view anyway.
 [sections]
-# the next tournament, at the top of the page with a link to sign up. shows when there is one
-"Next event" = true
+# the totals at the top, for every game a page has
+"By the numbers" = true
+# the numbers for the game and weeks that are picked
 Numbers = true
-# the number in each event's name over time, with a play button that counts up the totals and winners so far
+# the next tournament, with a link to sign up. only shows when there is one
+"Next event" = true
+# the number in each event's name over time, with a play button that counts up the totals and winners
 "Series history" = true
+# each run of those numbers as a row, for a series that started over from #1 or changed its name
+"Numbered runs" = true
 Attendance = true
 Years = true
-"Cumulative unique players" = true
-"By month" = true
-"By weekday" = true
-"Biggest events" = true
 "Map of where people are from" = true
-"Usual venue by year" = true
-Venues = true
+"Biggest events" = true
+"Cumulative unique players" = true
 "Newcomers by year" = true
+"Events attended" = true
 "Return visits" = true
 "First and second visits" = true
-"Events attended" = true
 Retention = true
+"Usual venue by year" = true
+Venues = true
+"By month" = true
+"By weekday" = true
 Winners = true
-"First tournament wins" = true
 "Consecutive wins" = true
-Consistency = true
-"Other brackets" = true
-Doubles = true
-"Doubles wins by partner" = true
-"Doubles results" = true
 Characters = true
 "Characters by year" = true
 "Most played head-to-heads" = true
-"Set records" = true
+Consistency = true
+# the sets that were least likely to go the way they did, from everyone's results up to that day
+"Notable upsets" = true
 # the biggest upsets by seed
 Upsets = true
-# the biggest ones by everyone's results up to that day, set up under [upsets]
-"Notable upsets" = true
+"First tournament wins" = true
+"Set records" = true
+Doubles = true
+"Doubles results" = true
+"Doubles wins by partner" = true
+"Other brackets" = true
 "Most events" = true
 Series = true
+"Plays elsewhere too" = true
 "Also plays at" = true
 TOs = true
 "Every event" = true
-
-# the two detail sheets are not cards. they list every player at every event, and every game where both
-# characters were reported, and the site works things out from them as you click
-# who went to each event. clicking a bar or a count opens a list of who it is, and the combined page's series
-# boxes count players with it. false turns both off and makes every page file smaller
+# These two aren't cards. They're the lists the site looks things up in as you click, and they're most of each page's
+# size. Without "Event players", clicking a number no longer says who it is. Without "Character games", the matchups
+# are gone.
 "Event players" = true
-# the games behind the matchup matrix. false turns the matrix off
 "Character games" = true
+
+# The small choices inside a card.
+[cards]
+# rows a table shows before its Show all button
+rows = 15
+# how many days ahead Next event looks. weeklies go up a week early, and regionals months early
+next_event_days = 180
+biggest_events = 10
+head_to_heads = 10
+# a town with fewer players than this counts toward its state instead, so a pin never points at one person
+fewest_on_map = 3
+# main brackets someone needs to be in the Consistency card
+consistency_brackets = 10
+# games a character needs to be in the win rate chart. the table under it has them all
+win_rate_games = 20
+# how many characters the matchup matrix has, most played first
+matrix_characters = 20
+# Notable upsets: how many to list, the winner's chance has to be under this percent, and both players need this many
+# earlier sets, since a chance worked out from a few sets means little
+upsets = 10
+upset_under = 30
+upset_fewest_sets = 10
+
+
+# ---------------------------------------------------------------- putting it online
+
+[deploy]
+# what "python backend/update.py --deploy" runs once the new pages are ready. GUIDE.md has one for each host.
+# empty does nothing
+command = ""

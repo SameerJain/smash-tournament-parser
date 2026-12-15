@@ -1,6 +1,8 @@
-// The site. Each page's numbers are in data/<page>.xlsx, which backend/stats.py makes.
+// The site. data/_pages.xlsx lists the pages and site settings; each page's numbers are in
+// data/<page>.xlsx, which backend/stats.py makes.
 //
-// The address says what's showing: #/<page>/<game>/<where>/<weeks>, like #/the-den/Ultimate/Both/All
+// The address says what's showing: #/<page>/<game>/<where>/<weeks>, like
+// #/the-den/Ultimate/Both/All
 
 import { readWorkbook } from "./xlsx.js";
 import { barChart, dateChart, eventStrip, lineChart, sideBars } from "./charts.js";
@@ -23,38 +25,38 @@ import {
   sharesByYear,
   totalsUpTo,
   winnersUpTo,
-  winShade,
   yearsPlayed,
 } from "./logic.js";
 
-// the sections of a page, and the cards in each. every card is a sheet in the page's Excel file, and a card
-// whose sheet is not in the file (or has no rows in this view) is left out, along with its section if it is
-// the only one. that is how config.toml's [sections] switches take effect on the site
+// the sections of a page, and the cards in each. every card is a sheet in the page's Excel file,
+// and a card whose sheet is not in the file (or has no rows in this view) is left out, along
+// with its section if it is the only one. that is how config.toml's [sections] switches take
+// effect on the site
 const SECTIONS = [
   ["Next event", ["Next event"]],
-  ["By the numbers", ["Numbers"]],
-  ["History", ["Series history"]],
+  ["By the numbers", ["By the numbers", "Numbers"]],
+  ["History", ["Series history", "Numbered runs"]],
   [
     "Attendance",
     [
       "Attendance",
       "Years",
+      "Biggest events",
       "Cumulative unique players",
       "Map of where people are from",
-      "Biggest events",
       "Newcomers by year",
-      "First and second visits",
       "Events attended",
       "Return visits",
+      "First and second visits",
       "Retention",
-      "Recent results",
       "Usual venue by year",
       "Venues",
       "By month",
       "By weekday",
+      "Recent results",
     ],
   ],
-  ["Winners", ["Winners", "Consecutive wins"]],
+  ["Winners", ["Winners", "Consecutive wins", "First tournament wins"]],
   [
     "Characters",
     [
@@ -69,22 +71,27 @@ const SECTIONS = [
     [
       "Most played head-to-heads",
       "Consistency",
+      "Set records",
       "Upsets",
       "Notable upsets",
-      "First tournament wins",
-      "Set records",
       "Other brackets",
       "Doubles",
-      "Doubles wins by partner",
       "Doubles results",
+      "Doubles wins by partner",
     ],
   ],
-  ["Community", ["Most events", "Series", "Also plays at", "TOs"]],
-  ["Full List", ["Every event"]],
+  ["Community", ["Most events", "Plays elsewhere too", "Series", "Also plays at", "TOs"]],
+  ["Full list", ["Every event"]],
   ["Where the numbers come from", ["Where the numbers come from"]],
 ];
 
 const CARD_NOTES = {
+  "By the numbers":
+    "Totals for the whole page, whichever game, place or week is picked below.",
+  Numbers: "The numbers for the game, place and week picked above.",
+  "Numbered runs":
+    "Each run is one count up from #1 under one name. A series that started over " +
+    "or changed its name has a row for each run.",
   "Consecutive wins":
     "At least two main-bracket wins in a row in the same series, " +
     "within this view. A missing winner breaks the run. " +
@@ -145,6 +152,9 @@ const CARD_NOTES = {
     "counts its sets and no games.",
   "Most events":
     "Events attended in this view, counting each player once per event.",
+  "Plays elsewhere too":
+    "Players from this series who also went to other series, with their " +
+    "events, wins and top 8s across all of them together.",
   "Matchup matrix":
     "Each cell is the row character's record against the column " +
     "character, in games where both players reported a character. " +
@@ -159,7 +169,7 @@ const WHO_HINTS = {
   "Newcomers by year": "Click a bar to see who.",
   "Events attended": "Click a bar to see who.",
   "Return visits": "Click a count to see who.",
-  "Retention": "Click a count to see who.",
+  Retention: "Click a count to see who.",
   "Most events": "Click someone's events to list them.",
 };
 const RETENTION_COLUMNS = ["Active", "New", "Kept", "Back", "Lapsed"];
@@ -169,7 +179,9 @@ const BUTTON_NAMES = {
   On: "On weeks",
   Off: "Off weeks",
 };
-const ROWS_SHOWN = 15;
+
+// the pages and site settings from _pages.xlsx, loaded once
+const site = { pages: [], settings: {} };
 
 // the page currently showing, and what is ticked or open on it. openPage resets these when
 // the page or view changes, drawCards resets the redraw list, and openPopup owns the popup
@@ -178,88 +190,160 @@ let slug = null; // the page showing
 let book = null; // its Excel file, as { sheet name: rows }
 let view = null; // the row of its Views sheet that's showing
 let eventFilter = null; // set by clicking a bar, to narrow down the Every event list
+let eventSearch = ""; // typed into the Every event search box
 let drawEvents = null; // draws the Every event list again
 let picked = new Set(); // the series ticked under the combined page's chart
 let redrawPicks = []; // the cards that follow the ticked series, drawn again when they change
+let sheetCache = new Map(); // sheet rows for the view showing, counted once per draw
+let detailCache = new Map(); // detail sheet rows for the view showing, counted once per draw
+let loadTicket = 0; // keeps a slow page load from overwriting a newer one
 
+setupTheme();
+setupMenuButton();
 window.addEventListener("hashchange", openPage);
-openPage();
+loadSite();
+
+async function loadSite() {
+  try {
+    const global = await readWorkbook("data/_pages.xlsx");
+    site.pages = global.Pages ?? [];
+    site.settings = global["Site settings"]?.[0] ?? {};
+  } catch (error) {
+    console.error(error);
+    showError("Couldn't load the site's data. Run python backend/update.py, then reload.");
+    return;
+  }
+  if (!site.pages.length) {
+    showError("There are no pages yet. Check config.toml, then run python backend/update.py.");
+    return;
+  }
+  await openPage();
+}
+
+function showError(message) {
+  document.getElementById("cards").replaceChildren(
+    el("div", { className: "card", textContent: message }),
+  );
+}
+
+function currentPage() {
+  return site.pages.find((page) => page.Slug === slug) ?? site.pages[0];
+}
 
 async function openPage() {
-  let parts;
-  try {
-    parts = location.hash
-      .replace(/^#\/?/, "")
-      .split("/")
-      .map(decodeURIComponent);
-  } catch {
-    parts = [];
+  if (!site.pages.length) return;
+  const ticket = ++loadTicket;
+  const parts = partsOfHash();
+  let wanted = parts[0];
+  if (!site.pages.some((page) => page.Slug === wanted)) {
+    wanted = site.pages[0].Slug;
+    history.replaceState(null, "", `#/${wanted}`);
   }
-  const wanted = /^[a-z0-9-]+$/.test(parts[0]) ? parts[0] : "all";
 
   if (wanted !== slug) {
     try {
-      book = await readWorkbook(`data/${wanted}.xlsx`);
+      const loaded = await readWorkbook(`data/${wanted}.xlsx`);
+      if (ticket !== loadTicket) return;
+      book = loaded;
       slug = wanted;
-    } catch {
-      if (wanted !== "all") location.hash = "#/all";
+    } catch (error) {
+      if (ticket !== loadTicket) return;
+      console.error(error);
+      showError(`Couldn't load the page's data. Run python backend/update.py, then reload.`);
       return;
     }
+  } else if (ticket !== loadTicket) {
+    return;
   }
 
   view = findView(parts[1], parts[2], parts[3]);
   eventFilter = null;
+  eventSearch = "";
   picked = new Set();
+  sheetCache = new Map();
+  detailCache = new Map();
+  closePopup();
   draw();
+}
+
+function partsOfHash() {
+  try {
+    return location.hash
+      .replace(/^#\/?/, "")
+      .split("/")
+      .map(decodeURIComponent);
+  } catch {
+    return [];
+  }
 }
 
 // the view asked for, or else the same game with everything in it, or else the page's main game
 function findView(game, where, weeks) {
-  const views = book.Views;
-  game = views.some((v) => v.Game === game) ? game : views[0].Game;
+  const views = book.Views ?? [];
+  if (!views.length) return { Game: "", Where: "Both", Weeks: "All", Events: 0 };
+  game = views.some((row) => row.Game === game) ? game : views[0].Game;
+  const sameGame = views.filter((row) => row.Game === game);
   return (
-    views.find(
-      (v) => v.Game === game && v.Where === where && v.Weeks === weeks,
-    ) ||
-    views.find(
-      (v) => v.Game === game && v.Where === "Both" && v.Weeks === "All",
-    )
+    sameGame.find((row) => row.Where === where && row.Weeks === weeks) ||
+    sameGame.find((row) => row.Where === where && row.Weeks === "All") ||
+    sameGame.find((row) => row.Where === "Both" && row.Weeks === "All") ||
+    sameGame[0]
   );
 }
 
-function addressOf(v) {
-  return `#/${slug}/${encodeURIComponent(v.Game)}/${v.Where}/${v.Weeks}`;
+function addressOf(row) {
+  return `#/${slug}/${encodeURIComponent(row.Game)}/${row.Where}/${row.Weeks}`;
 }
+
+// the rows of a sheet that belong to the view showing. the page-level sheets don't have view columns
+const PAGE_SHEETS = new Set(["Next event", "By the numbers"]);
 
 function rowsOf(sheet) {
-  if (sheet === "Recent results") return rowsOf("Every event").slice(0, 10);
-  if (sheet === "Where the numbers come from") return [{ source: true }];
-  if (sheet === "Next event") {
+  if (sheetCache.has(sheet)) return sheetCache.get(sheet);
+
+  let rows;
+  if (sheet === "Recent results") {
+    rows = rowsOf("Every event").slice(0, 10);
+  } else if (sheet === "Where the numbers come from") {
+    rows = [{ source: true }];
+  } else if (sheet === "Matchup matrix" || sheet === "One character's matchups") {
+    rows = detailRows("Character games");
+  } else if (sheet === "Next event") {
     // the page can be a few days old, so one that's started since comes off here
     const now = Date.now() / 1000;
-    return (book["Next event"] ?? []).filter((row) => row._starts > now);
+    rows = (book["Next event"] ?? []).filter((row) => row._starts > now);
+  } else {
+    rows = book[sheet] ?? [];
+    if (!PAGE_SHEETS.has(sheet)) {
+      rows = rows.filter(
+        (row) =>
+          row.Game === view.Game &&
+          row.Where === view.Where &&
+          row.Weeks === view.Weeks,
+      );
+    }
   }
-  if (sheet === "Matchup matrix" || sheet === "One character's matchups") {
-    return detailRows("Character games");
-  }
-  const rows = book[sheet] || [];
-  return rows.filter(
-    (row) =>
-      row.Game === view.Game &&
-      row.Where === view.Where &&
-      row.Weeks === view.Weeks,
-  );
+  sheetCache.set(sheet, rows);
+  return rows;
 }
 
-// a detail sheet's rows that belong in the view showing. the keeping is in logic.js
+// a detail sheet's rows that belong to the view showing. the keeping is in logic.js
 function detailRows(sheet) {
-  return detailRowsForView(book[sheet] || [], view);
+  if (!detailCache.has(sheet)) {
+    detailCache.set(sheet, detailRowsForView(book[sheet] ?? [], view));
+  }
+  return detailCache.get(sheet);
 }
 
-// a config.toml choice the site reads itself, from the page file's Site settings sheet
+// a config.toml choice the site reads itself, from the site settings workbook
 function setting(name, fallback) {
-  const settings = book["Site settings"]?.[0] ?? {};
-  return settings[name] ?? fallback;
+  const value = site.settings?.[name];
+  return value ?? fallback;
+}
+
+function rowsShown() {
+  const rows = Number(setting("Rows", 15));
+  return Number.isFinite(rows) && rows > 0 ? rows : 15;
 }
 
 // clicking a number can only say who it is when config.toml keeps the Event players sheet
@@ -268,11 +352,17 @@ function canSayWho() {
 }
 
 function draw() {
-  const page = book.Pages.find((p) => p.Slug === slug);
-  document.title = `${page.Page} | start.gg tournament series parser`;
+  const page = currentPage();
+  document.documentElement.dataset.game = view.Game;
+  document.title = `${page.Page} | ${setting("Name", "Tournament series")}`;
+  document.getElementById("project-name").textContent = setting("Name", "");
   document.getElementById("title").textContent = page.Page;
+  const lede = page.About || setting("Description", "");
+  const ledeNode = document.getElementById("lede");
+  ledeNode.textContent = lede;
+  ledeNode.hidden = !lede;
   document.getElementById("updated").textContent =
-    `Data from start.gg, updated ${book.Pages[0].Updated}`;
+    `Data from start.gg, updated ${setting("Updated", "")}`;
 
   drawPagePicker();
   drawViewPicker();
@@ -281,8 +371,8 @@ function draw() {
 
 function drawPagePicker() {
   const picker = document.getElementById("pages");
-  const options = book.Pages.map((p) =>
-    el("option", { value: p.Slug, textContent: `${p.Page} (${p.Events})` }),
+  const options = site.pages.map((page) =>
+    el("option", { value: page.Slug, textContent: `${page.Page} (${page.Events})` }),
   );
   picker.replaceChildren(...options);
   picker.value = slug;
@@ -293,69 +383,89 @@ function drawPagePicker() {
 
 // rows of buttons: the game, then offline / online / both, then which weeks
 function drawViewPicker() {
-  const views = book.Views;
-  const sameGame = views.filter((v) => v.Game === view.Game);
-  const sameWhere = sameGame.filter((v) => v.Where === view.Where);
+  const box = document.getElementById("options");
+  const views = book.Views ?? [];
+  const sameGame = views.filter((row) => row.Game === view.Game);
+  const sameWhere = sameGame.filter((row) => row.Where === view.Where);
   const rows = [
     ["Game", views, (game) => findView(game)],
     ["Where", sameGame, (where) => findView(view.Game, where, "All")],
     ["Weeks", sameWhere, (weeks) => findView(view.Game, view.Where, weeks)],
   ];
 
-  const box = document.getElementById("views");
   box.replaceChildren();
   for (const [column, options, viewFor] of rows) {
-    const choices = [...new Set(options.map((v) => v[column]))];
+    const choices = [...new Set(options.map((row) => row[column]))];
     if (choices.length < 2) continue;
 
     const row = el("div", { className: "view-row" });
+    row.append(el("span", { className: "view-label", textContent: column }));
+    const links = el("div", { className: "view-choices" });
     for (const choice of choices) {
-      const button = el("a", {
+      const choiceLink = el("a", {
         href: addressOf(viewFor(choice)),
         textContent: BUTTON_NAMES[choice] ?? choice,
       });
-      if (choice === view[column]) button.className = "on";
-      row.append(button);
+      if (choice === view[column]) choiceLink.className = "on";
+      links.append(choiceLink);
     }
+    row.append(links);
     box.append(row);
   }
+  box.hidden = !box.children.length;
+}
+
+function sectionId(section) {
+  return section
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 function drawCards() {
+  const page = currentPage();
   const cards = document.getElementById("cards");
-  const menu = document.getElementById("sections");
+  const menu = document.getElementById("menu");
   cards.replaceChildren();
-  menu.replaceChildren();
   redrawPicks = [];
 
+  const visible = [];
   for (const [section, sheets] of SECTIONS) {
-    const shown = sheets.filter((sheet) => rowsOf(sheet).length);
-    if (!shown.length) continue;
+    const shown = sheets
+      .map((sheet) => ({ sheet, rows: rowsOf(sheet) }))
+      .filter((card) => card.rows.length);
+    if (shown.length) visible.push({ section, sheets: shown });
+  }
 
-    const heading = el("h2", {
-      textContent: section,
-      id: section.toLowerCase().replace(/ /g, "-"),
+  menu.replaceChildren(el("div", { className: "menu-viewing", textContent: page.Page }));
+  if (visible.length) {
+    menu.append(el("div", { className: "menu-head", textContent: "Sections" }));
+  }
+  for (const { section } of visible) {
+    const button = el("button", { type: "button", className: "menu-link", textContent: section });
+    button.addEventListener("click", () => {
+      document.getElementById(sectionId(section))?.scrollIntoView({ behavior: "smooth" });
+      if (window.matchMedia("(max-width: 800px)").matches) setMenuOpen(false);
     });
-    const button = el("button", { type: "button", textContent: section });
-    button.addEventListener("click", () =>
-      heading.scrollIntoView({ behavior: "smooth" }),
-    );
     menu.append(button);
-    cards.append(heading);
+  }
 
-    for (const sheet of shown) {
+  for (const { section, sheets } of visible) {
+    cards.append(el("h2", {
+      className: "section-head",
+      id: sectionId(section),
+      textContent: section,
+    }));
+
+    for (const { sheet, rows } of sheets) {
       const card = el("div", { className: "card" });
       if (sheet !== section) card.append(el("h3", { textContent: sheet }));
 
       const notes = [];
       if (CARD_NOTES[sheet]) notes.push(CARD_NOTES[sheet]);
       if (WHO_HINTS[sheet] && canSayWho()) notes.push(WHO_HINTS[sheet]);
-      if (notes.length) {
-        card.append(el("p", {
-          className: "card-note", textContent: notes.join(" "),
-        }));
-      }
-      card.append(drawCard(sheet, rowsOf(sheet)));
+      if (notes.length) card.append(el("p", { className: "note", textContent: notes.join(" ") }));
+      card.append(drawCard(sheet, rows));
       cards.append(card);
     }
   }
@@ -363,36 +473,37 @@ function drawCards() {
 
 function drawCard(sheet, rows) {
   switch (sheet) {
+    case "By the numbers":
+    case "Numbers":
+      return numberTiles(rows);
+    case "Next event":
+      return nextEvent(rows);
+    case "Series history":
+      return seriesHistory(rows);
+    case "Attendance":
+      return canCompare() ? compareSeries(rows) : lineChart(rows);
     case "Recent results":
       return table(rows, 10);
     case "Where the numbers come from":
       return whereNumbersComeFrom();
-    case "Numbers":
-      return numberTiles(rows);
-    case "Attendance":
-      return canCompare() ? compareSeries(rows) : lineChart(rows);
     case "Newcomers by year":
       return newcomersCard(rows);
     case "Events attended":
       return eventsAttendedCard(rows);
     case "Return visits":
-      return table(rows, ROWS_SHOWN, whoIn(["Players"], reachedStage));
+      return table(rows, rowsShown(), whoIn(["Players"], reachedStage));
     case "Retention":
       return retentionCard(rows);
     case "Most events":
-      return table(rows, ROWS_SHOWN, whoIn(["Events"], openPersonEvents));
+      return table(rows, rowsShown(), whoIn(["Events"], openPersonEvents));
     case "Matchup matrix":
       return matchupMatrix(rows);
-    case "Next event":
-      return nextEvent(rows);
-    case "Series history":
-      return seriesHistory(rows);
-    case "Series":
-      return seriesCard(rows);
     case "One character's matchups":
       return characterMatchups(rows);
     case "Characters by year":
       return table(withIcons(sharesByYear(rows), "Character"));
+    case "Characters":
+      return charactersCard(rows);
     case "Years":
       return yearsCard(rows);
     case "Cumulative unique players":
@@ -405,8 +516,8 @@ function drawCard(sheet, rows) {
       return peopleMapCard(rows);
     case "Venues":
       return venuesCard(rows);
-    case "Characters":
-      return charactersCard(rows);
+    case "Series":
+      return seriesCard(rows);
     case "Every event":
       return everyEvent(rows);
     default:
@@ -417,36 +528,33 @@ function drawCard(sheet, rows) {
 // ---- the cards with more than a table in them, one builder each
 
 function whereNumbersComeFrom() {
-  const results = el("p", {
-    textContent:
-      "Results come from start.gg. An event here means one game at one " +
-      "tournament; singles, doubles and side brackets can belong to that " +
-      "same event.",
-  });
-  const brackets = el("p", {
-    textContent:
-      "Wins, first wins and consistency use the main singles bracket. " +
+  const lines = [
+    "Results come from start.gg. An event here means one game at one " +
+      "tournament; singles, doubles and side brackets can belong to that same event.",
+    "Wins, first wins and consistency use the main singles bracket. " +
       "Attendance counts each player once per event, including players " +
       "who only entered a side bracket. Sets marked as disqualifications " +
       "are left out of set records and upsets.",
-  });
-  const merging = el("p", {
-    textContent:
-      "Player accounts are merged only when the saved data supports a " +
+    "Player accounts are merged only when the saved data supports a " +
       "match. Missing results and unreported characters stay missing. " +
       "Changing the game, location or week filters also changes the " +
       "records shown here.",
-  });
+  ];
+  const coverage = el(
+    "div",
+    { className: "coverage" },
+    ...lines.map((line) => el("p", { textContent: line })),
+  );
   const ideas = el(
     "p",
-    {},
+    { className: "note" },
     "Section ideas from ",
-    link("Monday Night SmashBall", "https://monday-night-smashball.vercel.app/"),
+    outsideLink("Monday Night SmashBall", "https://monday-night-smashball.vercel.app/"),
     " and ",
-    link("UB Smash", "https://ub-smash.vercel.app/"),
+    outsideLink("UB Smash", "https://ub-smash.vercel.app/"),
     ".",
   );
-  return together(results, brackets, merging, ideas);
+  return together(coverage, ideas);
 }
 
 function newcomersCard(rows) {
@@ -471,24 +579,26 @@ function eventsAttendedCard(rows) {
 function retentionCard(rows) {
   const open = (row, column, opener) =>
     openRetention(rows, row, column, opener);
-  return table(rows, ROWS_SHOWN, whoIn(RETENTION_COLUMNS, open));
+  return table(rows, rowsShown(), whoIn(RETENTION_COLUMNS, open));
 }
 
 function yearsCard(rows) {
   const oldestFirst = [...rows].reverse();
   const onPick = (row) =>
-    filterEvents(String(row.Year), (event) => event.Date.startsWith(row.Year));
+    filterEvents(String(row.Year), (event) => event.Date.startsWith(String(row.Year)));
   const events = barChart(oldestFirst, {
     label: "Year",
     value: "Events",
     details: ["Players", "Average"],
     onPick,
+    color: "var(--bar-events)",
   });
   const average = barChart(oldestFirst, {
     label: "Year",
     value: "Average",
     details: ["Events", "Players"],
     onPick,
+    color: "var(--bar-games)",
   });
   return together(
     el("h4", { textContent: "Events each year" }),
@@ -515,6 +625,7 @@ function byMonthCard(rows) {
     label: "Month",
     value: "Average",
     details: ["Events"],
+    color: "var(--bar-events)",
     onPick: (row) =>
       filterEvents(row.Month, (event) => event._month === row.Month),
   });
@@ -525,8 +636,9 @@ function byWeekdayCard(rows) {
     label: "Day",
     value: "Average",
     details: ["Events"],
+    color: "var(--bar-events)",
     onPick: (row) =>
-      filterEvents(`${row.Day}s`, (event) => event._weekday === row.Day),
+      filterEvents(row.Day, (event) => event._weekday === row.Day),
   });
 }
 
@@ -552,11 +664,12 @@ function charactersCard(rows) {
       `${rows[0]._both_pct}% of scored games have both characters reported.`,
   });
 
-  const fewest = Number(setting("Win rate games", 20));
-  const enough = rows.filter((row) => row.Games >= fewest);
+  const fewest = Number(setting("Win rate games", 20)) || 20;
+  const enough = rows
+    .filter((row) => row.Games >= fewest)
+    .sort((a, b) => b["Game win %"] - a["Game win %"] || b.Games - a.Games);
   if (!enough.length) return together(note, table(rows));
 
-  enough.sort((a, b) => b["Game win %"] - a["Game win %"] || b.Games - a.Games);
   const title = el("h4", { textContent: `Win rate (${fewest}+ games)` });
   return together(note, title, winRateBars(enough), table(rows));
 }
@@ -568,6 +681,7 @@ function winRateBars(rows) {
       label: "Character",
       value: "Game win %",
       full: 100,
+      color: "var(--bar-rate)",
       words: (row) => `${row["Game win %"]}% (${row.Games})`,
       pictureOf: (row) => icon(row["Character icon"]),
     }),
@@ -576,13 +690,14 @@ function winRateBars(rows) {
 
 // draws the first few rows with draw(rows), and a button that draws them all
 function showSome(rows, draw) {
-  if (rows.length <= ROWS_SHOWN + 5) return draw(rows);
+  const shown = rowsShown();
+  if (rows.length <= shown + 5) return draw(rows);
   const more = el("button", {
     type: "button",
     className: "more",
     textContent: `Show all ${rows.length}`,
   });
-  const box = el("div", {}, draw(rows.slice(0, ROWS_SHOWN)), more);
+  const box = el("div", {}, draw(rows.slice(0, shown)), more);
   more.addEventListener("click", () => box.replaceChildren(draw(rows)));
   return box;
 }
@@ -595,13 +710,17 @@ function numberTiles(rows) {
   for (const row of rows) {
     const value =
       typeof row.Value === "number" ? row.Value.toLocaleString() : row.Value;
-    const tile = el("button", { type: "button", className: "tile" });
-    tile.append(
+    const parts = [
       el("span", { textContent: row.Stat }),
       el("b", { textContent: value }),
-    );
-    tile.addEventListener("click", () => openNumber(row, tile));
-    tiles.append(tile);
+    ];
+    if (row.Event) {
+      const tile = el("button", { type: "button", className: "tile" }, ...parts);
+      tile.addEventListener("click", () => openNumber(row, tile));
+      tiles.append(tile);
+    } else {
+      tiles.append(el("div", { className: "tile" }, ...parts));
+    }
   }
   return tiles;
 }
@@ -609,8 +728,7 @@ function numberTiles(rows) {
 function openNumber(row, tile) {
   const value =
     typeof row.Value === "number" ? row.Value.toLocaleString() : row.Value;
-  const big = el("b", { className: "popup-value", textContent: value });
-  const parts = [big];
+  const parts = [el("b", { className: "popup-value", textContent: value })];
   if (row.Event) parts.push(link(row.Event, row["Event link"]));
   openPopup(row.Stat, tile, ...parts);
 }
@@ -752,10 +870,11 @@ function redrawPicked() {
   for (const redraw of [...redrawPicks]) redraw();
 }
 
-// series comparing is only on the combined page, and only when config.toml keeps both detail
+// series comparing is only on the Compare series page, and only when config.toml keeps both detail
 // sheets and the picker itself. without Event players nobody could be counted just once
 function canCompare() {
-  if (slug !== "all") return false;
+  const page = currentPage();
+  if (!page || page.Kind !== "compare") return false;
   if (!setting("Compare series", true)) return false;
   if (!rowsOf("Every event").length) return false;
   return canSayWho();
@@ -900,7 +1019,7 @@ function seriesHistory(numbers) {
   const drawHistory = () => {
     // the ticked series when there are some, or else the few that the backend picked
     const shown = picked.size
-      ? numbers.filter((row) => picked.has(row._line))
+      ? numbers.filter((row) => picked.has(row._series ?? row._line))
       : numbers.filter((row) => row._main);
     const people = inPicked(book["Event players"] ?? [], picked);
     const events = inPicked(book["Every event"] ?? [], picked).filter(
@@ -963,7 +1082,8 @@ function seriesCard(rows) {
     sideBars(shown, {
       label: "Series",
       value: "Average",
-      full: byAverage[0].Average,
+      full: byAverage[0]?.Average ?? 1,
+      color: "var(--bar-games)",
       words: (row) => `${format(row.Average)} over ${row.Events} events`,
     }),
   );
@@ -987,6 +1107,18 @@ function matrixHeader(names, pictureOf) {
   return header;
 }
 
+// how strong a matrix cell's color is: barely there for a few games, stronger as the
+// win rate moves away from half
+function shadeStrength(share, played) {
+  const strength = played >= 3 ? Math.min(0.45, Math.abs(share - 0.5) * 1.6 + 0.05) : 0.06;
+  return `${Math.round(strength * 100)}%`;
+}
+
+function shade(node, share, played) {
+  node.classList.add(share >= 0.5 ? "good" : "bad");
+  node.style.setProperty("--strength", shadeStrength(share, played));
+}
+
 // one cell: the row character's record against the column character, or a dash for a mirror
 function matrixCell(rowName, columnName, records) {
   const td = el("td");
@@ -1007,7 +1139,7 @@ function matrixCell(rowName, columnName, records) {
   td.title =
     `${rowName} vs ${columnName}: ${won}–${playedTotal - won}` +
     ` in ${playedTotal} games`;
-  td.style.background = winShade(share, playedTotal);
+  shade(td, share, playedTotal);
   return td;
 }
 
@@ -1068,7 +1200,7 @@ function matrixKeyLine() {
       className: "swatch",
       textContent: `${pct}%`,
     });
-    swatch.style.background = winShade(pct / 100, 10);
+    shade(swatch, pct / 100, 10);
     keyLine.append(swatch);
   }
   return keyLine;
@@ -1084,10 +1216,9 @@ function matchupMatrix(games) {
     const { names, records } = matchupRecords(games, picked, limit);
 
     if (names.length < 2) {
-      const none = el("p", {
-        textContent: "Not enough reported games for a matrix.",
-      });
-      box.replaceChildren(none);
+      box.replaceChildren(
+        el("p", { textContent: "Not enough reported games for a matrix." }),
+      );
       return;
     }
 
@@ -1100,14 +1231,9 @@ function matchupMatrix(games) {
     box.replaceChildren();
     if (picked.size) {
       const pickedNames = [...picked].join(", ");
-      const note = el("p", {
-        className: "note",
-        textContent: `Showing ${pickedNames}.`,
-      });
-      box.append(note);
+      box.append(el("p", { className: "note", textContent: `Showing ${pickedNames}.` }));
     }
-    const scrolled = el("div", { className: "scroll" }, matrix);
-    box.append(scrolled, keyLine);
+    box.append(el("div", { className: "scroll" }, matrix), keyLine);
   };
 
   redrawPicks.push(drawMatrix);
@@ -1117,7 +1243,7 @@ function matchupMatrix(games) {
 
 // a table that sorts by any column when its name is clicked, and shows the first few rows until asked for all.
 // pick, when there is one, makes the cells in its columns buttons that open a list of who is behind the number
-function table(rows, shown = ROWS_SHOWN, pick = null) {
+function table(rows, shown = rowsShown(), pick = null) {
   const columns = Object.keys(rows[0]).filter(
     (column) =>
       !["Game", "Where", "Weeks"].includes(column) &&
@@ -1187,7 +1313,10 @@ function table(rows, shown = ROWS_SHOWN, pick = null) {
 // a cell's link and icon are in the columns named after it, like "Player link" and "Main icon"
 function cell(row, column, pick = null) {
   const value = row[column];
-  const td = el("td", { className: typeof value === "number" ? "number" : "" });
+  const classes = [];
+  if (typeof value === "number") classes.push("number");
+  if (/^(Date|First|Latest|Last met)$/.test(column)) classes.push("day");
+  const td = el("td", { className: classes.join(" ") });
 
   // a picked column's number is a button, so clicking it can list who it counts
   if (pick && pick.columns.includes(column) && value) {
@@ -1275,13 +1404,27 @@ function nextEvent([next, ...later]) {
 // every event, newest year first, each year with a bar per event and then the list
 function everyEvent(rows) {
   const box = el("div");
+  const list = el("div");
   const biggest = Math.max(...rows.map((row) => row.Players));
+  const search = el("input", {
+    type: "search",
+    className: "search",
+    placeholder: "Search events",
+    value: eventSearch,
+  });
+  search.setAttribute("aria-label", "Search events");
+  search.addEventListener("input", () => {
+    eventSearch = search.value;
+    drawEvents();
+  });
 
   drawEvents = () => {
     let shown = rows;
     if (eventFilter) shown = shown.filter(eventFilter.test);
     if (picked.size) shown = shown.filter((row) => picked.has(row.Series));
-    box.replaceChildren();
+    const query = eventSearch.trim().toLowerCase();
+    if (query) shown = shown.filter((row) => String(row.Event).toLowerCase().includes(query));
+    list.replaceChildren();
 
     const filterNames = [];
     if (eventFilter) filterNames.push(eventFilter.label);
@@ -1300,7 +1443,7 @@ function everyEvent(rows) {
           drawEvents();
         }
       });
-      box.append(
+      list.append(
         el(
           "p",
           { className: "filter" },
@@ -1317,7 +1460,7 @@ function everyEvent(rows) {
       years.get(year).push(row);
     }
     for (const [year, events] of years) {
-      box.append(
+      list.append(
         el(
           "h4",
           {},
@@ -1325,12 +1468,16 @@ function everyEvent(rows) {
           el("span", { textContent: `${events.length} events` }),
         ),
       );
-      box.append(eventStrip([...events].reverse(), biggest));
-      box.append(table(events, 10));
+      list.append(eventStrip([...events].reverse(), biggest));
+      list.append(table(events, 10));
+    }
+    if (!shown.length) {
+      list.append(el("p", { className: "note", textContent: "No events match." }));
     }
   };
 
   redrawPicks.push(drawEvents);
+  box.append(search, list);
   drawEvents();
   return box;
 }
@@ -1351,4 +1498,47 @@ function el(tag, properties = {}, ...children) {
   const node = Object.assign(document.createElement(tag), properties);
   node.append(...children);
   return node;
+}
+
+// ---- small pieces of the page itself
+
+function setupTheme() {
+  const button = document.getElementById("dark-button");
+  const stored = readStoredTheme();
+  const dark = stored ? stored === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  setTheme(dark);
+  button.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    setTheme(next === "dark");
+    try {
+      localStorage.setItem("theme", next);
+    } catch {
+      // private windows can refuse storage, and the button still works for this visit
+    }
+  });
+
+  function setTheme(isDark) {
+    document.documentElement.dataset.theme = isDark ? "dark" : "light";
+    button.textContent = isDark ? "Light" : "Dark";
+    button.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
+  }
+}
+
+function readStoredTheme() {
+  try {
+    return localStorage.getItem("theme");
+  } catch {
+    return null;
+  }
+}
+
+function setupMenuButton() {
+  const button = document.getElementById("menu-button");
+  setMenuOpen(window.innerWidth > 800);
+  button.addEventListener("click", () => setMenuOpen(document.body.classList.contains("no-menu")));
+}
+
+function setMenuOpen(open) {
+  document.body.classList.toggle("no-menu", !open);
+  document.getElementById("menu-button")?.setAttribute("aria-expanded", String(open));
 }

@@ -15,11 +15,11 @@ wins within that view, rather than a claim about a player's whole career.
 
 ## Screenshots
 
-The all-events page: the numbers up top, then the attendance chart with its play button and running tally.
+The combined page: the numbers up top, then the attendance chart with its play button and running tally.
 
-![All events page](screenshots/all-page.jpg)
+![Combined page](screenshots/all-page.jpg)
 
-A series page: MCC's attendance line with its 10-event average and yearly trend lines.
+A series page: the attendance line with its 10-event average and yearly trend lines.
 
 ![MCC series page](screenshots/series-page.jpg)
 
@@ -78,7 +78,7 @@ draws the maps, and `app.js` does the rest.
 A tournament gets in one of four ways. The `Tournaments` sheet in the workbook in `data/` says which one
 for each tournament, in the "Found by" column.
 
-- **area**: it's within 30 miles of downtown Buffalo. That distance is `radius` in `config.toml`. Delete `[area]` to follow only named series instead, wherever they are.
+- **area**: it's within `radius` miles of an `[[areas]]` entry's center in `config.toml`. Delete every area to follow only named series instead, wherever they are.
 - **TO**: it's an online tournament run by a TO who's run at least 3 in the area. Online tournaments have no
   address, so this is the only way to find them.
 - **series**: its name has one of the series names listed in `config.toml`.
@@ -128,6 +128,11 @@ same time. Every merge is in the `Merged accounts` sheet of the workbook in `dat
   from their earlier sets, and the card lists the wins that were least likely that day. Tried on 40,000 sets, players
   it gave 60 to 70% won 68% of the time, and players it gave 80 to 90% won 88%.
 
+## Building a site for your own series
+
+**`GUIDE.md`** walks through it: one tournament series, which tournaments to pull, fixing the names it
+gets wrong, switching cards off, and putting the `site/` folder online.
+
 ## Changing things
 
 Everything you'd want to change is in two files:
@@ -136,9 +141,9 @@ Everything you'd want to change is in two files:
   tournaments to add or skip, series names when the automatic name comes out wrong, which cards the site shows,
   under `[sections]`, and under `[pages]` which series the combined page holds, how many of them get their
   own line on its attendance chart, and whether the combined page offers boxes to tick series and compare
-  them (`compare_series`). Under `[matrix]`, how many characters the matchup matrix shows. Under `[characters]`, how
-  many games a character needs for the win rate chart. Under `[next_event]`, how far ahead to look. Under `[upsets]`,
-  how long a shot a win has to be, and how many sets both players need first.
+  them (`compare_series`). The smaller choices inside a card — how many characters the matchup matrix shows, how many games a character
+  needs for the win rate chart, how far ahead Next event looks, how long a shot a win has to be for Notable upsets —
+  are under `[cards]`.
 - **`people.toml`**: player ids that are one person, and player ids to never merge.
 
 Under `[sections]`, set a card to `false` and the parser leaves it out of the page files, so the site does not show
@@ -183,19 +188,26 @@ backend/
   people.py          who's who
   tables.py          step 2: the tables, and the workbook in data/
   ratings.py         how likely each set's winner was to win it, for Notable upsets
+  find.py            which tournaments config.toml asks for, past and upcoming
+  pages.py           which pages there are: one per series, the combined page, the one-offs
+  series.py          a tournament's series and number, from its name
+  places.py          a profile's hometown, as place names
+  cards/             every card on a page, one file per kind of card
+  files.py           reading and writing the JSON and Excel files
+  workbook.py        saves all the tables in one workbook in data/, for looking things up
   stats.py           step 3: every page's numbers, in site/data/, plus the detail sheets
   test_stats.py      checks on all three steps
   update.py          runs all three steps
   serve.py           shows the site on this computer
 data/                what start.gg sent, as it sent it (not committed)
 site/
-  index.html, style.css
+  index.html, style.css, theme.css
   app.js             pages, views, cards and tables
   logic.js           the counting behind the clicks, with checks in logic.test.mjs
   charts.js          charts over time with their play button, bar charts, the strip of events
   map.js             the people and venue maps
   xlsx.js            reads the Excel files
-  data/              one Excel file per page
+  data/              _pages.xlsx (the pages and site settings, read first) and one Excel file per page
 screenshots/         the pictures at the top of this readme
 ```
 

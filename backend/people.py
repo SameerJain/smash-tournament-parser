@@ -27,6 +27,7 @@ def collect_players(entries):
             player = {
                 "id": entry["player"],
                 "tag": entry["tag"],
+                "tags": [],  # every one they've played under
                 "user": None,
                 "brackets": set(),
                 "first": entry["date"],
@@ -35,6 +36,8 @@ def collect_players(entries):
             players[entry["player"]] = player
 
         player["brackets"].add(entry["bracket"])
+        if entry["tag"] not in player["tags"]:
+            player["tags"].append(entry["tag"])
         player["user"] = player["user"] or entry["user"]
         player["first"] = min(player["first"], entry["date"])
         if entry["date"] >= player["last"]:
@@ -117,11 +120,15 @@ def find_people(entries):
     for person_id, group in members.items():
         # a person goes by their newest tag, and links to their newest account
         group.sort(key=lambda p: p["last"], reverse=True)
+        name = group[0]["tag"]
         user = next((p["user"] for p in group if p["user"]), None)
+        other_tags = {tag_key(tag): tag for p in group for tag in p["tags"]}
+        other_tags.pop(tag_key(name), None)
         people.append(
             {
                 "person": person_id,
-                "name": group[0]["tag"],
+                "name": name,
+                "aliases": ", ".join(other_tags.values()) or None,
                 "link": f"https://www.start.gg/{user}" if user else None,
                 "user": user,
                 "player_ids": ", ".join(p["id"] for p in group),
@@ -130,7 +137,7 @@ def find_people(entries):
         if len(group) > 1:
             merges.append(
                 {
-                    "Name": group[0]["tag"],
+                    "Name": name,
                     "Player IDs": ", ".join(p["id"] for p in group),
                     "Tags": ", ".join(dict.fromkeys(p["tag"] for p in group)),
                     "Accounts": sum(1 for p in group if p["user"]),

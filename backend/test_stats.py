@@ -13,46 +13,31 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-import scrape
+import find
+import settings
 import stats
-import tables
 
-from stats import (
-    View,
-    attendance,
-    character_games,
-    characters,
-    characters_by_year,
-    consistency,
-    doubles,
-    doubles_by_partner,
-    event_players,
+from cards import CARDS, PAGE_CARDS
+from cards.attendance import attendance, unique_players
+from cards.characters import characters, characters_by_year, likely_range
+from cards.doubles import doubles, doubles_by_partner
+from cards.lists import character_games, event_players, next_event
+from cards.maps import usual_venues
+from cards.sets import most_head_to_heads, notable_upsets
+from cards.visits import (
     events_attended,
-    first_wins,
     most_events,
-    most_head_to_heads,
     newcomers,
-    next_event,
-    notable_upsets,
     retention,
     return_visits,
-    section_on,
-    site_settings,
-    likely_range,
-    unique_players,
-    usual_venues,
     visits_by_year,
 )
+from cards.winners import consistency, first_wins
+from pages import make_pages
 from ratings import pregame_chances
-from tables import (
-    add_chances,
-    doubles_sets,
-    doubles_teams,
-    make_pages,
-    number_events,
-    number_in_name,
-    read_upcoming,
-)
+from series import number_events, number_in_name
+from stats import View, site_settings, turned_on
+from tables import add_chances, doubles_sets, doubles_teams, read_upcoming
 
 
 class AddedSectionsTest(unittest.TestCase):
@@ -73,14 +58,14 @@ class AddedSectionsTest(unittest.TestCase):
 
     def test_newcomers_count_events_not_duplicate_entries(self):
         self.view.events = pd.DataFrame(
-            {"date": ["2023-12-01", "2024-01-01"]}, index=[10, 11]
+            {"date": ["2023-12-01", "2024-01-01"], "series": ["S", "S"]}, index=[10, 11]
         )
         self.view.attendance = pd.DataFrame(
             {"event": [10, 10, 11, 11], "person": [1, 1, 1, 2]}
         )
         result = newcomers(self.view).set_index("Year")
-        self.assertEqual(result.loc["2023", "Returned"], 1)
-        self.assertEqual(result.loc["2024", "Return %"], 0)
+        self.assertEqual(result.loc[2023, "Returned"], 1)
+        self.assertEqual(result.loc[2024, "Return %"], 0)
         self.assertEqual(result.Newcomers.sum(), 2)
 
     def test_first_win_sorts_dates_and_skips_unknown_winner(self):
@@ -125,9 +110,9 @@ class AddedSectionsTest(unittest.TestCase):
             }
         )
         result = characters_by_year(self.view).set_index(["Year", "Character"])
-        self.assertEqual(result.loc[("2023", "Fox"), "Selections"], 2)
-        self.assertEqual(result.loc[("2023", "Fox"), "Share %"], 100)
-        self.assertEqual(result.loc[("2024", "Marth"), "Share %"], 100)
+        self.assertEqual(result.loc[(2023, "Fox"), "Selections"], 2)
+        self.assertEqual(result.loc[(2023, "Fox"), "Share %"], 100)
+        self.assertEqual(result.loc[(2024, "Marth"), "Share %"], 100)
 
     def test_attendance_counts_distinct_players_up_to_each_event(self):
         self.view.page = {"kind": "series", "title": "Series"}
@@ -162,24 +147,29 @@ class AddedSectionsTest(unittest.TestCase):
                 "game": ["1-0", "1-0", "1-1"],
                 "person": [1, 2, 1],
                 "character": ["Fox", "Marth", "Fox"],
+                "set": [1, 1, 2],
                 "won": [True, False, False],
             }
         )
         self.view.sets = pd.DataFrame(
-            {"winner_score": [2, 1], "loser_score": [1, 0]}
+            {"set": [1, 2], "winner_score": [2, 1], "loser_score": [1, 0]}
         )
         result = characters(self.view)
         self.assertEqual(
             result.columns.tolist(),
             [
-                "Character icon",
                 "Character",
                 "Games",
                 "Players",
                 "Game win %",
                 "Low %",
                 "High %",
+                "Character icon",
+                "_both",
+                "_games",
                 "_both_pct",
+                "_full_sets",
+                "_sets",
             ],
         )
         self.assertEqual(result.Character.tolist(), ["Fox", "Marth"])
@@ -210,7 +200,7 @@ class AddedSectionsTest(unittest.TestCase):
 
     def test_visits_by_year_numbers_each_players_events_in_date_order(self):
         self.view.events = pd.DataFrame(
-            {"date": ["2024-01-01", "2023-01-01", "2023-02-01"]}, index=[12, 10, 11]
+            {"date": ["2024-01-01", "2023-01-01", "2023-02-01"], "series": ["S"] * 3}, index=[12, 10, 11]
         )
         self.view.attendance = pd.DataFrame(
             {"event": [12, 12, 10, 10, 11], "person": [1, 2, 1, 1, 1]}
@@ -248,6 +238,9 @@ class AddedSectionsTest(unittest.TestCase):
         self.assertEqual(high.tolist(), [100, 53])
 
     def test_return_visits_and_events_attended_count_events_per_person(self):
+        self.view.events = pd.DataFrame(
+            {"date": ["2024-01-01"] * 3, "series": ["S"] * 3}, index=[10, 11, 12]
+        )
         self.view.attendance = pd.DataFrame(
             {
                 "event": [10, 11, 12, 10, 11, 10, 10],
@@ -272,7 +265,7 @@ class AddedSectionsTest(unittest.TestCase):
 
     def test_retention_counts_kept_new_back_and_lapsed_by_year(self):
         self.view.events = pd.DataFrame(
-            {"date": ["2023-01-01", "2023-02-01", "2024-01-01"]}, index=[10, 11, 12]
+            {"date": ["2023-01-01", "2023-02-01", "2024-01-01"], "series": ["S"] * 3}, index=[10, 11, 12]
         )
         self.view.attendance = pd.DataFrame(
             {
@@ -313,45 +306,47 @@ class AddedSectionsTest(unittest.TestCase):
         self.assertEqual(result.Player.tolist(), ["A", "A"])
         self.assertEqual(result.Opponent.tolist(), ["B", "C"])
         self.assertEqual(result.Sets.tolist(), [3, 1])
-        self.assertEqual(result.Record.tolist(), ["2–1", "1–0"])
-        self.assertEqual(result.Games.tolist(), ["4–4", "2–0"])
+        self.assertEqual(result["Sets won"].tolist(), ["2–1", "1–0"])
+        self.assertEqual(result["Games won"].tolist(), ["4–4", "2–0"])
         self.assertEqual(result["Last met"].tolist(), ["2024-03-01", "2024-01-01"])
 
     def make_events(self):
         return pd.DataFrame(
             {
-                "tournament": [1, 1, 2, 3, 4],
-                "series": ["Alpha", "Alpha", "Alpha", "Beta", "Gamma"],
-                "to_id": [9, 9, 9, 9, 9],
+                "tournament": [1, 1, 2, 3, 4, 5],
+                "series": ["Alpha", "Alpha", "Alpha", "Beta", "Gamma", "Beta"],
+                "to_id": [9] * 6,
+                "area": ["Buffalo"] * 6,
             },
-            index=[10, 11, 12, 13, 14],
+            index=[10, 11, 12, 13, 14, 15],
         )
 
     def test_combined_page_all_holds_every_series_page(self):
-        with mock.patch.dict(tables.CONFIG["pages"], {"combined": "all"}):
+        with mock.patch.dict(settings.CONFIG, {"pages": {"combined": "all"}}):
             pages = make_pages(self.make_events())
-        self.assertEqual([p["kind"] for p in pages], ["all", "series", "misc"])
+        self.assertEqual([p["kind"] for p in pages], ["series", "series", "compare", "misc"])
         self.assertEqual(pages[0]["events"].index.tolist(), [10, 11, 12])
-        self.assertEqual(pages[2]["events"].index.tolist(), [13, 14])
+        self.assertEqual(pages[2]["events"].index.tolist(), [10, 11, 12, 13, 15])
+        self.assertEqual(pages[3]["events"].index.tolist(), [14])
 
     def test_combined_page_can_hold_named_series_only(self):
-        with mock.patch.dict(tables.CONFIG["pages"], {"combined": ["Beta"]}):
+        with mock.patch.dict(settings.CONFIG, {"pages": {"combined": ["Alpha", "Beta"]}}):
             pages = make_pages(self.make_events())
-        self.assertEqual(pages[0]["title"], "Combined series")
-        self.assertEqual(pages[0]["events"].index.tolist(), [13])
+        self.assertEqual(pages[2]["title"], "Compare series")
+        self.assertEqual(pages[2]["events"].index.tolist(), [10, 11, 12, 13, 15])
 
     def test_combined_page_can_be_turned_off(self):
-        with mock.patch.dict(tables.CONFIG["pages"], {"combined": False}):
+        with mock.patch.dict(settings.CONFIG, {"pages": {"combined": False}}):
             pages = make_pages(self.make_events())
-        self.assertEqual([p["kind"] for p in pages], ["series", "misc"])
+        self.assertEqual([p["kind"] for p in pages], ["series", "series", "misc"])
 
-    def test_section_on_reads_config_sections(self):
+    def test_turned_on_reads_config_sections(self):
         with mock.patch.dict(stats.CONFIG, {"sections": {"Characters": False}}):
-            self.assertFalse(section_on("Characters"))
-            self.assertTrue(section_on("Numbers"))
+            self.assertFalse(turned_on("Characters"))
+            self.assertTrue(turned_on("Numbers"))
 
     def test_site_settings_reads_matrix_and_compare_choices(self):
-        choices = {"matrix": {"max_characters": 12}, "pages": {"compare_series": False}}
+        choices = {"cards": {"matrix_characters": 12}, "pages": {"compare_series": False}}
         with mock.patch.dict(stats.CONFIG, choices):
             settings = site_settings().iloc[0]
         self.assertEqual(settings["Matrix characters"], 12)
@@ -369,6 +364,7 @@ class DetailSheetsTest(unittest.TestCase):
                 "game": ["Ultimate", "Ultimate"],
                 "online": [False, True],
                 "off_week": [False, True],
+                "main": [100, 200],
             },
             index=["1-Ultimate", "2-Ultimate"],
         )
@@ -376,7 +372,11 @@ class DetailSheetsTest(unittest.TestCase):
         self.t = SimpleNamespace(
             icons={},
             people=pd.DataFrame(
-                {"name": ["A", "A", "B"], "link": ["https://www.start.gg/a", None, None]},
+                {
+                    "name": ["A", "A", "B"],
+                    "link": ["https://www.start.gg/a", None, None],
+                    "aliases": [None, None, None],
+                },
                 index=["1", "2", "3"],
             ),
             attendance=pd.DataFrame(
@@ -385,6 +385,7 @@ class DetailSheetsTest(unittest.TestCase):
                     "person": ["1", "2", "1", "3"],
                 }
             ),
+            placings=pd.DataFrame(columns=["bracket", "person", "place"]),
             brackets=pd.DataFrame(
                 {"bracket": [100, 200, 900], "event": ["1-Ultimate", "2-Ultimate", "9-Melee"]}
             ),
@@ -506,10 +507,12 @@ class EventNumbersTest(unittest.TestCase):
             ],
             columns=["tournament", "name", "series", "date", "off_week"],
         )
-        numbers = number_events(events).tolist()
+        numbers = number_events(events)[0].tolist()
         self.assertEqual(numbers[:3], [1, 2, 2])
         self.assertTrue(pd.isna(numbers[3]))
-        self.assertEqual(numbers[4:6], [3, 4])
+        self.assertEqual(numbers[4], 3)
+        # "Den Finale" is its own plain name with no number in it, so it gets none
+        self.assertTrue(pd.isna(numbers[5]))
         # a series that doesn't number its events gets none
         self.assertTrue(pd.isna(numbers[6]) and pd.isna(numbers[7]))
 
@@ -608,19 +611,24 @@ class NextEventTest(unittest.TestCase):
             self.tournament(6, events=()),
         ]
         online = self.tournament(7, isOnline=True, city=None, days=1)
+        past = [dict(self.tournament(1), area="Buffalo") for _ in range(3)]
         saved = []
+        area = {"name": "Buffalo", "center": "42.9,-78.9", "radius": "30mi"}
         with (
-            mock.patch("scrape.AREA", {"name": "", "center": "", "radius": ""}),
-            mock.patch.dict("scrape.CONFIG", next_event={"days": 180}),
+            mock.patch.object(find, "AREAS", [area]),
             mock.patch.dict(
-                "scrape.CONFIG", scraper={"local_to": 3, "series": [], "skip": []}
+                settings.CONFIG,
+                {
+                    "scraper": {"local_to": 3, "series": [], "skip": []},
+                    "cards": {"next_event_days": 180},
+                },
             ),
-            mock.patch("scrape.startgg.search_tournaments", return_value=found),
-            mock.patch("scrape.startgg.tournaments_run_by", return_value=[online]),
-            mock.patch("scrape.write_json", lambda file, rows: saved.extend(rows)),
+            mock.patch.object(find.startgg, "search_tournaments", return_value=found),
+            mock.patch.object(find.startgg, "tournaments_run_by", return_value=[online]),
+            mock.patch.object(find, "write_json", lambda file, rows: saved.extend(rows)),
             contextlib.redirect_stdout(io.StringIO()),
         ):
-            scrape.find_upcoming([self.tournament(1)] * 3)
+            find.find_upcoming(past)
         self.assertEqual([t["id"] for t in saved], [7, 2, 3])
 
     def test_each_one_goes_on_its_series_page(self):
@@ -658,11 +666,12 @@ class SheetNamesTest(unittest.TestCase):
     def test_detail_sheets_match_what_the_site_asks_for(self):
         asked = set(re.findall(r'detailRows\("([^"]+)"\)', self.app_js()))
         read_directly = set(re.findall(r'book\["([^"]+)"\]', self.app_js()))
-        self.assertLessEqual(asked, set(stats.DETAILS))
-        self.assertLessEqual(set(stats.DETAILS), asked | read_directly)
+        details = {"Event players", "Character games"}
+        self.assertLessEqual(asked, details)
+        self.assertLessEqual(details, asked | read_directly)
 
     def test_sheets_the_site_reads_directly_are_made(self):
-        made = {"Pages", "Views", "Site settings"} | set(stats.CARDS) | set(stats.DETAILS)
+        made = {"Pages", "Views", "Site settings"} | set(CARDS) | set(PAGE_CARDS)
         asked = set(re.findall(r'book\["([^"]+)"\]', self.app_js()))
         self.assertTrue(asked)
         self.assertLessEqual(asked, made)
