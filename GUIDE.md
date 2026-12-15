@@ -100,8 +100,9 @@ Colors and fonts are in `site/theme.css`. To recolor a game's pages, change its 
 ## 6. Put it online
 
 The site is the `site/` folder: plain HTML, CSS and JavaScript reading the Excel files in `site/data/`.
-Any static host serves it — point the host at `site/`, and set `[site] address` in `config.toml` to
-the address it lives at, so link previews work.
+Any static host serves it — point the host at `site/`. The two sites built from this template so far
+live at ub-smash.vercel.app and monday-night-smashball.vercel.app, each deployed with
+`vercel deploy site --prod` after linking that folder to the project.
 
 To deploy on every update, set `[deploy] command` and run `python backend/update.py --deploy`. Two
 examples, for the command line tools of each host:
