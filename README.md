@@ -21,7 +21,7 @@ The combined page: the numbers up top, then the attendance chart with its play b
 
 A series page: the attendance line with its 10-event average and yearly trend lines.
 
-![MCC series page](screenshots/series-page.jpg)
+![A series page](screenshots/series-page.jpg)
 
 The matchup matrix on the Characters cards: each cell is the row character's record against the column
 character, green or red by win rate. Clicking a cell lights up its row and column.
@@ -89,9 +89,9 @@ Aether games. A bracket with fewer than 2 entrants never ran, so it's left out.
 
 ### How they're sorted into series
 
-A tournament's series is its name without the number, week or subtitle. "Tech Chase Tuesday #142" goes in Tech
-Chase Tuesday, and "TPG Off-Week 3 (Online)" goes in TPG. Two series are one when one name is inside the other
-and the same TO ran both, like "AGN Roc City Run Back" and "Roc City Run Back".
+A tournament's series is its name without the number, week or subtitle. "Friday Night Smash #142" goes in Friday
+Night Smash, and "TPG Off-Week 3 (Online)" goes in TPG. Two series are one when one name is inside the other
+and the same TO ran both, like "GG Friday Night Smash" and "Friday Night Smash".
 
 A series with 2 or more tournaments gets its own page. The rest are one-offs, and go on the Misc. events page
 instead of the others, the way casual one-off events are kept apart on the UB Smash site.
@@ -116,7 +116,7 @@ same time. Every merge is in the `Merged accounts` sheet of the workbook in `dat
 - **Next event** is the soonest tournament still to come, with any others after it. `scrape.py` looks for them on
   every update and keeps the ones run by a TO who's already in the data, since anyone can make a tournament with any
   name. It comes off the page once it starts, and with nothing posted there's no card.
-- **Series history** reads the number out of each event's name, like the 142 in "Tech Chase Tuesday #142", the 3 in
+- **Series history** reads the number out of each event's name, like the 142 in "Friday Night Smash #142", the 3 in
   "The Den 3" or the 23 in "The Hive XXIII". A name without one counts as the next number. Press Play and the totals
   and top winners count up with the chart. Those two cover every game on the page.
 - **First and second visits** splits each year's entries into players at their 1st event, their 2nd, or a later one.
@@ -162,7 +162,7 @@ After changing either one, run `python backend/update.py`. To pull one series' b
 searching for new tournaments:
 
 ```
-python backend/scrape.py --only "Tech Chase Tuesday"
+python backend/scrape.py --only "Friday Night Smash"
 ```
 
 The counting the site does in the browser (who is behind a number, the series compare totals, the

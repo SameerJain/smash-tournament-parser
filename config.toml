@@ -10,7 +10,7 @@
 [site]
 name = "start.gg tournament series parser"
 # one sentence, for the top of a page and for what people see when the link is posted somewhere
-description = "Results, attendance and players from Smash tournament series across upstate New York."
+description = "Results, attendance and players from Smash tournament series."
 # where your site lives once it's online, like "https://my-series.vercel.app". link previews need it
 address = ""
 # dates and times on the site are in this time zone
@@ -44,11 +44,6 @@ series = [
   "Melee @ UB",
   "Buffalo Smash Space Program",
 ]
-
-[[areas]]
-name = "Buffalo"
-center = "43.1566,-77.6088"
-radius = "30mi"
 
 [[areas]]
 name = "Syracuse"
@@ -105,7 +100,7 @@ games = [1, 2, 3, 29, 4, 5, 1386, 33602, 24, 53945]
 # series to pull in wherever they are, by a bit of their name. a common name brings in strangers' tournaments too, so
 # put those in an area above instead
 series = [
-  # "Tech Chase Tuesday",
+  # "Friday Night Smash",
 ]
 
 # single tournaments to pull in or leave out, by their start.gg link
@@ -129,8 +124,8 @@ seconds_between_requests = 1.1
 
 # ---------------------------------------------------------------- sorting them out
 
-# A tournament's series is its name without the number, week or subtitle, so "Tech Chase Tuesday #142" is in Tech Chase
-# Tuesday. When that comes out wrong, fix it here: any tournament with the words on the left in its name goes in the
+# A tournament's series is its name without the number, week or subtitle, so "Friday Night Smash #142" is in Friday Night
+# Smash. When that comes out wrong, fix it here: any tournament with the words on the left in its name goes in the
 # series on the right. The first line that fits is the one that counts.
 [series_names]
 "RPI" = "RPI Smash"

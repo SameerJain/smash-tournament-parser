@@ -52,8 +52,8 @@ but your series, set `pages combined = false` and delete the other areas, and ke
 
 ## 3. Fix the names it gets wrong
 
-A tournament's series is its name with the number, week and subtitle taken off, so "Tech Chase
-Tuesday #142" is in Tech Chase Tuesday. When that comes out wrong — a club that goes by three names,
+A tournament's series is its name with the number, week and subtitle taken off, so "Friday Night
+Smash #142" is in Friday Night Smash. When that comes out wrong — a club that goes by three names,
 say — say so under `[series_names]`: anything with the words on the left in its name goes in the series
 on the right.
 

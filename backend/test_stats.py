@@ -482,12 +482,12 @@ class DoublesTest(unittest.TestCase):
 class EventNumbersTest(unittest.TestCase):
     def test_numbers_are_read_however_the_to_typed_them(self):
         for name, number in {
-            "Tech Chase Tuesday #142": 142,
+            "Friday Night Smash #142": 142,
             "The Den 3": 3,
             "The Hive XXIII": 23,
             "MCC - The Ultimate Colosseum XIV (Canned Food Drive)": 14,
             "Crouching Tigers 36: We Forgot to Title The Last Two": 36,
-            "Tech Chase Tuesday ($100 POT BONUS)": None,
+            "Friday Night Smash ($100 POT BONUS)": None,
             "Frame One: a Melee, PM, and 64 tournament": None,
             "Super Smash Con 2024": None,
         }.items():

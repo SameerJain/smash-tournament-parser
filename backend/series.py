@@ -1,6 +1,6 @@
 """Works out a tournament's series and number from its name.
 
-    "Tech Chase Tuesday #142"   is number 142 of Tech Chase Tuesday
+    "Friday Night Smash #142"   is number 142 of Friday Night Smash
     "TPG Off-Week 3 (Online)"   is in TPG
     "The Hive XXIII"            is number 23 of The Hive
 

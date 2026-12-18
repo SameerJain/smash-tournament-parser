@@ -13,8 +13,8 @@ MISC = "Misc. events"
 def group_series(events):
     """Which events go together, as a list for each series.
 
-    Two series are one when one's name is inside the other's and the same TO ran both, like "AGN Roc City Run Back"
-    and "Roc City Run Back".
+    Two series are one when one's name is inside the other's and the same TO ran both, like "GG Friday Night Smash"
+    and "Friday Night Smash".
     """
     groups = {}
     for event, name in events.series.items():
@@ -25,7 +25,7 @@ def group_series(events):
         tos_of_other = set(events.loc[groups[other], "to_id"].dropna())
         return bool(tos_of_one & tos_of_other)
 
-    # longest names first, so agnroccityrunback joins roccityrunback before that one is looked at
+    # longest names first, so ggfridaynightsmash joins fridaynightsmash before that one is looked at
     for key in sorted(groups, key=len, reverse=True):
         inside = [k for k in groups if k != key and len(k) >= 3 and k in key and share_a_to(k, key)]
         if inside:

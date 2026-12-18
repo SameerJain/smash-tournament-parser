@@ -53,7 +53,7 @@ def numbers(v):
 
 
 def event_numbers(v):
-    """The number in each event's name, like the 142 in Tech Chase Tuesday #142, for series that number theirs.
+    """The number in each event's name, like the 142 in Friday Night Smash #142, for series that number theirs.
 
     _line is the run of numbers it's in. A page of many series would be too many lines, so _main has the few to start
     with.

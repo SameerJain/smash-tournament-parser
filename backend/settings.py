@@ -20,7 +20,7 @@ def option(section, name, fallback):
 
 
 def slugify(name):
-    """A name as it looks in an address. Let's ROC is lets-roc."""
+    """A name as it looks in an address. Let's Smash is lets-smash."""
     name = name.lower().replace("+", " plus").replace("'", "").replace("’", "")
     return re.sub(r"[^a-z0-9]+", "-", name).strip("-") or "series"
 
