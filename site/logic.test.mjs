@@ -77,7 +77,7 @@ test("together counts each player once however many series they went to", () => 
   const together = totals[2];
   assert.equal(together.Series, "Together");
   assert.equal(together.Players, 3); // ana, bob and cid, ana counted once
-  assert.equal(together.Entries, 4); // entries add up, players do not
+  assert.equal(together.Entrants, 4); // entrants add up, players do not
   assert.equal(together.Events, 2);
   assert.equal(together["Series link"], null);
 
@@ -122,13 +122,13 @@ test("matrix records count each game both ways round", () => {
   assert.equal(capped.names.includes("Mario"), true);
 });
 
-test("cell colours are faint for few games and stronger away from half", () => {
+test("cell colors are faint for few games and stronger away from half", () => {
   assert.equal(winShade(0.9, 2), "rgba(44, 160, 42, 0.06)");
   assert.match(winShade(0.9, 10), /0\.4[0-9]/);
   assert.match(winShade(0.1, 10), /228, 87, 86/);
 });
 
-test("one character's matchups leave out mirrors and count both results", () => {
+test("one character's matchups leave out dittos and count both results", () => {
   const game = (winner, loser) => ({
     "Winner character": winner,
     "Loser character": loser,
@@ -177,7 +177,7 @@ test("totals by a date count a person once across games", () => {
     { Date: "2024-01-15", _person: 3 },
   ];
   assert.deepEqual(totalsUpTo(events, people, "2024-01-08"), {
-    Tournaments: 2, Events: 3, Entries: 7, "Unique players": 2,
+    Tournaments: 2, Events: 3, Entrants: 7, "Unique players": 2,
   });
   assert.equal(totalsUpTo(events, people, null)["Unique players"], 3);
   assert.equal("Unique players" in totalsUpTo(events, [], null), false);

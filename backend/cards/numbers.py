@@ -37,14 +37,14 @@ def numbers(v):
         ["Events", len(v.events)],
         ["Players", v.attendance.person.nunique()],
         ["Sets", len(v.sets)],
-        ["Average attendance", round(v.events.players.mean(), 1)],
+        ["Average entrants", round(v.events.players.mean(), 1)],
     ]
     winner = most_wins(v.t, v.events)
     if winner:
         rows.append(["Most wins", winner])
-    rows.append(biggest("Largest attendance", v.events))
+    rows.append(biggest("Largest bracket", v.events))
     if v.has_both("online"):
-        rows.append(biggest("Largest in person", v.events[~v.events.online]))
+        rows.append(biggest("Largest in-person bracket", v.events[~v.events.online]))
 
     first = v.events.date.min()[:7]
     latest = v.events.date.max()[:7]

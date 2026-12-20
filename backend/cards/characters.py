@@ -1,4 +1,4 @@
-"""Characters. All of it comes from games where somebody reported one, and most games on start.gg don't have any."""
+"""Characters. All of it comes from games where somebody picked one, and most games on start.gg don't have any."""
 
 import numpy as np
 

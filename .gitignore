@@ -7,7 +7,6 @@
 
 *.log
 __pycache__/
-.vercel/
-.ruff_cache/
 .vercel
+.ruff_cache/
 .env*

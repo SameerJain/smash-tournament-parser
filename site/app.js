@@ -37,11 +37,11 @@ const SECTIONS = [
   ["By the numbers", ["By the numbers", "Numbers"]],
   ["History", ["Series history", "Numbered runs"]],
   [
-    "Attendance",
+    "Entrants",
     [
-      "Attendance",
+      "Entrants",
       "Years",
-      "Biggest events",
+      "Biggest brackets",
       "Cumulative unique players",
       "Map of where people are from",
       "Newcomers by year",
@@ -74,7 +74,7 @@ const SECTIONS = [
       "Set records",
       "Upsets",
       "Notable upsets",
-      "Other brackets",
+      "Side events",
       "Doubles",
       "Doubles results",
       "Doubles wins by partner",
@@ -87,19 +87,19 @@ const SECTIONS = [
 
 const CARD_NOTES = {
   "By the numbers":
-    "Totals for the whole page, whichever game, place or week is picked below.",
-  Numbers: "The numbers for the game, place and week picked above.",
+    "Totals for the whole page, whichever game and offline/online and " +
+    "on/off-week picks are made below.",
+  Numbers: "The numbers for the game, offline/online and weeks picked above.",
   "Numbered runs":
     "Each run is one count up from #1 under one name. A series that started over " +
     "or changed its name has a row for each run.",
   "Consecutive wins":
-    "At least two main-bracket wins in a row in the same series, " +
-    "within this view. A missing winner breaks the run. " +
-    "Players can appear more than once.",
+    "At least two singles wins in a row in the same series, in these picks. " +
+    "A missing winner breaks the run. Players can appear more than once.",
   "Characters by year":
-    "Each number is the character's share of that year's reported " +
+    "Each number is the character's share of that year's character " +
     "picks, not of all games played. A game can count twice when both " +
-    "players reported a character.",
+    "players picked a character.",
   Characters:
     "Players is how many different people picked the character, so when " +
     "it's one or two, the win rate is mostly about them. Low and high " +
@@ -107,26 +107,27 @@ const CARD_NOTES = {
     "lot more games.",
   "One character's matchups":
     "A character's record against each other character, in games where " +
-    "both players reported one. Mirror matches and random picks are left out.",
+    "both players picked one. Dittos and Random are left out.",
   "Cumulative unique players":
     "How many different people had played by each event. It only goes up, " +
     "since each event adds its first-timers.",
   Doubles:
     "Doubles stays separate from singles. The same two players are one " +
     "team, and a new partner makes a new team. A team missing one of its " +
-    "players on start.gg isn't listed, and disqualifications don't count.",
+    "players on start.gg isn't listed, and DQs don't count.",
   "First and second visits":
-    "Every entry that year, split by whether it was that player's 1st " +
-    "event in this view, their 2nd, or a later one.",
+    "Every bracket entered that year, split by whether it was that player's " +
+    "1st time in these picks, their 2nd, or a later one.",
   "Series history":
     "The number in each event's name, so a line climbs as a series goes on " +
     "and drops if it starts over. The numbers are what TOs typed. Off weeks " +
     "and series that don't number their events aren't on the chart. The " +
-    "totals and winners count every game and every event, whichever view is picked.",
+    "totals and winners count every game and every bracket, whichever picks are made.",
   "Notable upsets":
     "The chance is from a rating of each player's singles results before that " +
-    "day, and both players needed a good number of them. Only tournaments on " +
-    "this site count, so a visitor can be better than their rating says.",
+    "day, and both players needed a good number of them. Only sets in this " +
+    "data count, so someone who mostly plays elsewhere can be better than " +
+    "their rating says.",
   "Usual venue by year":
     "Where most events were that year. Online events count as one place. " +
     "Average is players per event across the whole year.",
@@ -134,13 +135,13 @@ const CARD_NOTES = {
     "A newcomer's first recorded event in this view. Returned means " +
     "they played another event in this view, including later years.",
   Consistency:
-    "Main singles brackets only, with at least 10 entered. " +
-    "A top 8 at a small bracket still counts as a top 8.",
+    "Singles brackets only, for players who've entered at least 10. " +
+    "Making top 8 at a small bracket still counts as making top 8.",
   "First tournament wins":
-    "Each player's earliest recorded main-bracket win in this view. " +
-    "Earlier results outside this view aren't counted.",
+    "Each player's earliest recorded singles win in these picks. " +
+    "Earlier results outside these picks aren't counted.",
   "Return visits":
-    "How many players reached a 2nd, 3rd, 5th event and so on. " +
+    "How many players entered a 2nd, 3rd, 5th time in these picks, and so on. " +
     "Conversion is the share of the row above who got this far.",
   Retention:
     "Kept played last year and this year. Back played before but " +
@@ -148,18 +149,18 @@ const CARD_NOTES = {
     "Retention % is the share of last year's players who were kept.",
   "Most played head-to-heads":
     "Sets and games won between the two players in this view. " +
-    "Games come from set scores, so a set reported without a score " +
-    "counts its sets and no games.",
+    "Games come from set scores, so a set entered without a score still " +
+    "counts as a set played, just with no games.",
   "Most events":
-    "Events attended in this view, counting each player once per event.",
+    "Brackets entered in these picks, counting each player once per bracket.",
   "Plays elsewhere too":
-    "Players from this series who also went to other series, with their " +
-    "events, wins and top 8s across all of them together.",
+    "Players from this series who also enter other series, with their " +
+    "brackets, wins and top 8s across all of them together.",
   "Matchup matrix":
     "Each cell is the row character's record against the column " +
-    "character, in games where both players reported a character. " +
-    "The number in brackets is games played. Mirror matches show " +
-    "a dash and random picks are left out. Click a cell to light " +
+    "character, in games where both players picked a character. " +
+    "The number in brackets is games played. Dittos show " +
+    "a dash and Random is left out. Click a cell to light " +
     "up its row and column.",
 };
 
@@ -480,7 +481,7 @@ function drawCard(sheet, rows) {
       return nextEvent(rows);
     case "Series history":
       return seriesHistory(rows);
-    case "Attendance":
+    case "Entrants":
       return canCompare() ? compareSeries(rows) : lineChart(rows);
     case "Recent results":
       return table(rows, 10);
@@ -529,16 +530,16 @@ function drawCard(sheet, rows) {
 
 function whereNumbersComeFrom() {
   const lines = [
-    "Results come from start.gg. An event here means one game at one " +
-      "tournament; singles, doubles and side brackets can belong to that same event.",
-    "Wins, first wins and consistency use the main singles bracket. " +
-      "Attendance counts each player once per event, including players " +
-      "who only entered a side bracket. Sets marked as disqualifications " +
-      "are left out of set records and upsets.",
-    "Player accounts are merged only when the saved data supports a " +
-      "match. Missing results and unreported characters stay missing. " +
-      "Changing the game, location or week filters also changes the " +
-      "records shown here.",
+    "Results come from start.gg. An event here is one game at one " +
+      "tournament, so Ultimate singles and doubles at the same weekly are " +
+      "two events.",
+    "Wins, first wins and consistency use the singles bracket. Entrants " +
+      "counts each player once per bracket, including players who only " +
+      "entered a side event. DQ'd sets are left out of set records and upsets.",
+    "Player accounts are merged only when the saved data says it's the " +
+      "same person. Missing results and games with no character picked stay " +
+      "missing. Picking a different game, offline/online or on/off weeks " +
+      "also changes the records shown here.",
   ];
   const coverage = el(
     "div",
@@ -1119,7 +1120,7 @@ function shade(node, share, played) {
   node.style.setProperty("--strength", shadeStrength(share, played));
 }
 
-// one cell: the row character's record against the column character, or a dash for a mirror
+// one cell: the row character's record against the column character, or a dash for a ditto
 function matrixCell(rowName, columnName, records) {
   const td = el("td");
   if (rowName === columnName) {
@@ -1188,7 +1189,7 @@ function matrixTable(names, records, pictureOf) {
   return matrix;
 }
 
-// what the colours mean
+// what the colors mean
 function matrixKeyLine() {
   const keyLine = el(
     "div",

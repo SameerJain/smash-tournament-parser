@@ -9,17 +9,18 @@ JavaScript that reads those Excel files.
 
 The [Monday Night SmashBall](https://monday-night-smashball.vercel.app) and
 [UB Smash](https://ub-smash.vercel.app) pages are the references for the stats sections.
-Newcomers and return rates follow first recorded appearances in the selected view. Consistency counts
-main singles brackets, with a minimum of 10 entered. First wins are the earliest recorded main-bracket
-wins within that view, rather than a claim about a player's whole career.
+Newcomers and return rates follow first recorded appearances in the selected picks. Consistency counts
+singles brackets, for players who entered at least 10. First wins are the earliest recorded singles
+wins in those picks, rather than a claim about a player's whole career.
 
 ## Screenshots
 
-The combined page: the numbers up top, then the attendance chart with its play button and running tally.
+The combined page's entrants chart: tick a few series to compare just those, press Play and the
+totals count up with the chart. Dots are per event, blue offline and orange online.
 
 ![Combined page](screenshots/all-page.jpg)
 
-A series page: the attendance line with its 10-event average and yearly trend lines.
+A series page: the entrants line with its 10-bracket average and yearly trend lines.
 
 ![A series page](screenshots/series-page.jpg)
 
@@ -73,6 +74,9 @@ There are three steps, and `update.py` runs them in order.
 The site, in `site/`, reads those files. `xlsx.js` reads an Excel file, `charts.js` draws the charts, `map.js`
 draws the maps, and `app.js` does the rest.
 
+There is no database and no build step on purpose: the Excel files are the database. You can open one and
+see every number on the page, and any plain static host can put the site online with nothing to run.
+
 ### How tournaments are found
 
 A tournament gets in one of four ways. The `Tournaments` sheet in the workbook in `data/` says which one
@@ -96,8 +100,9 @@ and the same TO ran both, like "GG Friday Night Smash" and "Friday Night Smash".
 A series with 2 or more tournaments gets its own page. The rest are one-offs, and go on the Misc. events page
 instead of the others, the way casual one-off events are kept apart on the UB Smash site.
 
-An event is one game at one tournament. Its main bracket, which counts for winners and upsets, is its biggest
-bracket with "singles" in the name. A tournament with "off week" in its name is an off week.
+An event is one game at one tournament, so Ultimate singles and doubles at the same weekly are two events.
+Its singles bracket — the biggest one with "singles" in the name — is the one that counts for winners and
+upsets. A tournament with "off week" in its name is an off week.
 
 ### Who's who
 
@@ -105,7 +110,7 @@ start.gg gives every player an id, but the same person can end up with more than
 by hand instead of picking their account, and people sometimes make a new account. `backend/people.py` only
 folds the obvious cases together:
 
-- an entry typed in by hand, under the same tag as someone's account
+- a player a TO typed in by hand (no start.gg account), under the same tag as someone's account
 - a new account under the same tag, that started after the old one stopped being used
 
 Two people with the same tag are never merged if they were in the same bracket, or used their accounts at the
@@ -119,7 +124,7 @@ same time. Every merge is in the `Merged accounts` sheet of the workbook in `dat
 - **Series history** reads the number out of each event's name, like the 142 in "Friday Night Smash #142", the 3 in
   "The Den 3" or the 23 in "The Hive XXIII". A name without one counts as the next number. Press Play and the totals
   and top winners count up with the chart. Those two cover every game on the page.
-- **First and second visits** splits each year's entries into players at their 1st event, their 2nd, or a later one.
+- **First and second visits** splits each year's entrants by whether it was their 1st bracket entered, their 2nd, or a later one.
 - **Doubles** goes by the two people on a team, so it's the same team however they signed up. A win counts for both
   of them in the by-partner card. Triples and teams with someone who isn't on start.gg only show in the results.
 - **Characters** has a 95% range next to each win rate: where it would probably end up with a lot more games. The
@@ -140,7 +145,7 @@ Everything you'd want to change is in two files:
 - **`config.toml`**: the project name, where to search and how far, which games count, series to pull in from anywhere,
   tournaments to add or skip, series names when the automatic name comes out wrong, which cards the site shows,
   under `[sections]`, and under `[pages]` which series the combined page holds, how many of them get their
-  own line on its attendance chart, and whether the combined page offers boxes to tick series and compare
+  own line on its entrants chart, and whether the combined page offers boxes to tick series and compare
   them (`compare_series`). The smaller choices inside a card — how many characters the matchup matrix shows, how many games a character
   needs for the win rate chart, how far ahead Next event looks, how long a shot a win has to be for Notable upsets —
   are under `[cards]`.
@@ -152,8 +157,8 @@ cards left goes away too. A card left out of `[sections]` counts as on.
 
 Two rows in `[sections]` are not cards: `Event players` and `Character games`. They are detail sheets the
 parser saves once in each page file, one row per person at each event and one row per game where both players
-reported a character. The site works things out from them as you click: clicking a bar or a count lists who is
-behind it, the matrix cell colours come from the character games, and the combined page's series boxes count
+picked a character. The site works things out from them as you click: clicking a bar or a count lists who is
+behind it, the matrix cell colors come from the character games, and the combined page's series boxes count
 each player once however many of the ticked series they went to. Turning `Event players` off takes those clicks
 and the boxes away (the numbers themselves stay), along with the unique players in Series history. Turning
 `Character games` off takes the matrix and the one-character matchups away. Both off makes every page file smaller.

@@ -12,7 +12,7 @@ REST = "Everything else"
 
 
 def chart_lines(v):
-    """Which line of the attendance chart each event is on, and whether that line's dots are joined up."""
+    """Which line of the entrants chart each bracket is on, and whether that line's dots are joined up."""
     events = v.events
     one_series = v.page["kind"] == "series"
 

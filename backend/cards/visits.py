@@ -62,7 +62,7 @@ def return_visits(v):
 
 
 def visits_by_year(v):
-    """Each year's entries, split by whether it was that player's 1st event, their 2nd or a later one."""
+    """Each year's entrants, split by whether it was that player's 1st bracket, their 2nd or a later one."""
     entries = visits(v).sort_values("date", kind="stable")
     entries["visit"] = entries.groupby("person").cumcount() + 1
     rows = []

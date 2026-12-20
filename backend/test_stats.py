@@ -416,7 +416,7 @@ class DetailSheetsTest(unittest.TestCase):
 
     def test_character_games_pairs_winner_and_loser_and_drops_the_rest(self):
         result = character_games(self.t, self.events)
-        # g2 had a random pick and g3 only one report, so they drop. g4 is a mirror and stays
+        # g2 had a random pick and g3 only one report, so they drop. g4 is a ditto and stays
         self.assertEqual(result["Winner character"].tolist(), ["Fox", "Fox"])
         self.assertEqual(result["Loser character"].tolist(), ["Marth", "Fox"])
         self.assertEqual(result.Where.tolist(), ["Offline", "Online"])

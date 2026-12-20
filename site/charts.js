@@ -243,7 +243,7 @@ function showToggles(chart) {
   toggles.className = 'toggles';
   toggles.append(document.createTextNode('Show: '));
   const layers = [
-    ['attendance', '.raw, .dot, .top-dot, .top-words'],
+    ['entrants', '.raw, .dot, .top-dot, .top-words'],
     ['average', '.average'],
     ['whole trend', '.trend'],
     ['yearly trends', '.year-trend'],
@@ -264,7 +264,7 @@ function showToggles(chart) {
   return toggles;
 }
 
-// the running totals under the attendance chart, and the function that moves them to an event
+// the running totals under the entrants chart, and the function that moves them to a bracket
 function attendanceTally(steps) {
   const totals = [];
   const biggest = [];
@@ -281,7 +281,7 @@ function attendanceTally(steps) {
   tally.className = 'tally';
   const tallyValues = {};
   const labels = [
-    'Events', 'Total attendance', 'Average', 'Biggest crowd', 'Unique players',
+    'Events', 'Total entrants', 'Average entrants', 'Biggest bracket', 'Unique players',
   ];
   for (const label of labels) {
     const dt = document.createElement('dt');
@@ -294,10 +294,10 @@ function attendanceTally(steps) {
   }
   const updateTally = (i) => {
     tallyValues.Events.textContent = (i + 1).toLocaleString();
-    tallyValues['Total attendance'].textContent = totals[i].toLocaleString();
+    tallyValues['Total entrants'].textContent = totals[i].toLocaleString();
     const average = Math.round(totals[i] / (i + 1));
-    tallyValues.Average.textContent = average.toLocaleString();
-    tallyValues['Biggest crowd'].textContent = biggest[i].toLocaleString();
+    tallyValues['Average entrants'].textContent = average.toLocaleString();
+    tallyValues['Biggest bracket'].textContent = biggest[i].toLocaleString();
     const distinct = steps[i]._distinct ?? 0;
     tallyValues['Unique players'].textContent = `~${distinct.toLocaleString()}`;
   };

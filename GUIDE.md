@@ -1,8 +1,8 @@
 # Building a site for a tournament series
 
 This makes a site like the ones for [Monday Night SmashBall](https://monday-night-smashball.vercel.app)
-and [UB Smash](https://ub-smash.vercel.app): one page for the series, with attendance over time,
-who wins, characters, head-to-heads and every event listed. It works for any series on start.gg,
+and [UB Smash](https://ub-smash.vercel.app): one page for the series, with entrants over time,
+who wins, characters, head-to-heads and every bracket listed. It works for any series on start.gg,
 Smash or not.
 
 To follow one series, you only change `config.toml`. Everything else is already set up.
@@ -41,7 +41,7 @@ Tournaments outside that circle still come in two other ways:
 - a name under `[scraper] series` is pulled in wherever it is, useful for one series that travels, or
   with no areas at all
 - an online tournament run by a TO who has already run `local_to` (3, by default) tournaments in your
-  area counts as local
+  area counts as a local TO's tournament
 
 Single tournaments can be added or skipped by their start.gg link under `[scraper] add` and `skip`.
 The games pulled in are `[scraper] games`; the numbers for the common ones are written above that line.
@@ -57,8 +57,9 @@ Smash #142" is in Friday Night Smash. When that comes out wrong — a club that 
 say — say so under `[series_names]`: anything with the words on the left in its name goes in the series
 on the right.
 
-Under `[brackets]` you can say which words make a bracket the main one, which make it a side bracket,
-and which words in a tournament's name make it an off week. An event is one game at one tournament.
+Under `[brackets]` you can say which words make a bracket the singles one, which make it a side event,
+and which words in a tournament's name make it an off week. An event is one game at one tournament, so
+Ultimate singles and doubles at the same weekly are two events.
 
 ## 4. Run it
 
@@ -87,7 +88,7 @@ anyway.
 
 `Event players` and `Character games` are not cards. They are the lists the site works things out from
 as you click: clicking a bar or a count lists who is behind it, and the matchup matrix comes from the
-reported characters in each game. Turning `Event players` off takes those clicks away (the numbers
+characters both players picked in each game. Turning `Event players` off takes those clicks away (the numbers
 stay); turning `Character games` off takes the matrix and one-character matchups away.
 
 To add a card of your own: write a function in one of the files in `backend/cards/` that takes a view

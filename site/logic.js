@@ -104,12 +104,12 @@ export function seriesLines(events, players) {
 // counted twice for going to two of them
 export function totalsOf(name, events, players) {
   const people = new Set();
-  let entries = 0;
+  let entrants = 0;
   let biggest = 0;
   let first = null;
   let latest = null;
   for (const event of events) {
-    entries += event.Players;
+    entrants += event.Players;
     biggest = Math.max(biggest, event.Players);
     if (first === null || event.Date < first) first = event.Date;
     if (latest === null || event.Date > latest) latest = event.Date;
@@ -118,14 +118,14 @@ export function totalsOf(name, events, players) {
     }
   }
   const average = events.length
-    ? Math.round((entries / events.length) * 10) / 10
+    ? Math.round((entrants / events.length) * 10) / 10
     : 0;
   return {
     Series: name,
     "Series link": events[0]?.["Series link"] ?? null,
     Events: events.length,
     Players: people.size,
-    Entries: entries,
+    Entrants: entrants,
     Average: average,
     Biggest: biggest,
     First: first,
@@ -159,7 +159,7 @@ export function totalsUpTo(events, people, date) {
   const totals = {
     Tournaments: tournaments.size,
     Events: held.length,
-    Entries: held.reduce((sum, event) => sum + event.Players, 0),
+    Entrants: held.reduce((sum, event) => sum + event.Players, 0),
   };
   if (people.length) {
     const different = new Set(people.filter(soFar).map((row) => String(row._person)));
@@ -168,7 +168,7 @@ export function totalsUpTo(events, people, date) {
   return totals;
 }
 
-// each game's players by main-bracket wins up to a date, from its Every event rows. games with
+// each game's players by singles wins up to a date, from its Every event rows. games with
 // the most events come first
 export function winnersUpTo(events, date) {
   const games = new Map();
@@ -196,7 +196,7 @@ export function winnersUpTo(events, date) {
   });
 }
 
-// how strong a matrix cell's colour is: barely there for a few games, stronger as the win rate
+// how strong a matrix cell's color is: barely there for a few games, stronger as the win rate
 // moves away from half
 export function winShade(share, played) {
   let strength = 0.06;
@@ -239,7 +239,7 @@ export function opponentsOf(games, character) {
   for (const game of games) {
     const winner = game["Winner character"];
     const loser = game["Loser character"];
-    if (winner === loser) continue; // a mirror says nothing about the matchup
+    if (winner === loser) continue; // a ditto says nothing about the matchup
     if (winner === character) record(loser, true);
     if (loser === character) record(winner, false);
   }

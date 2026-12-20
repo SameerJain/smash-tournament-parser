@@ -127,7 +127,7 @@ def set_and_game_rows(bracket, saved):
             "loser": str(loser),
             "winner_score": winner_score,
             "loser_score": loser_score,
-            "dq": -1 in played["scores"],  # start.gg's score for a disqualification
+            "dq": -1 in played["scores"],  # start.gg's score for a DQ
         }
         sets.append(one_set)
 
@@ -196,7 +196,7 @@ def doubles_teams(placings, doubles_brackets):
 
 
 def doubles_sets(sets, teams):
-    """The sets between two of those teams, without disqualifications."""
+    """The sets between two of those teams, without DQs."""
     team_of = teams.set_index(["bracket", "entrant"]).team
     table = sets[~sets.dq].copy()
     for side in ["winner", "loser"]:

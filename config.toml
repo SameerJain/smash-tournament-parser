@@ -10,7 +10,7 @@
 [site]
 name = "start.gg tournament series parser"
 # one sentence, for the top of a page and for what people see when the link is posted somewhere
-description = "Results, attendance and players from Smash tournament series."
+description = "Results, entrants and players from Smash tournament series."
 # where your site lives once it's online, like "https://my-series.vercel.app". link previews need it
 address = ""
 # dates and times on the site are in this time zone
@@ -108,7 +108,7 @@ add = []
 skip = []
 
 # an online tournament has no address, so no area finds it. they turn up through the TOs who run them instead: anyone
-# who ran this many tournaments in an area counts as local, and their online ones come in too
+# who ran this many tournaments in an area counts as a local TO, and their online tournaments come in too
 local_to = 3
 
 # a bracket with fewer entrants than this never really ran
@@ -172,7 +172,7 @@ series_min = 2
 # is just those, and false leaves the page out
 combined = "all"
 
-# on that page's attendance chart, this many series get a line of their own and the rest are dots
+# on that page's entrants chart, this many series get a line of their own and the rest are dots
 highlight_series = 5
 
 # under that chart, a box for every series. ticking a few compares just those, and counts each player once however many
@@ -189,16 +189,16 @@ compare_series = true
 "By the numbers" = true
 # the numbers for the game and weeks that are picked
 Numbers = true
-# the next tournament, with a link to sign up. only shows when there is one
+# the next tournament, with a link to register on start.gg. only shows when there is one
 "Next event" = true
 # the number in each event's name over time, with a play button that counts up the totals and winners
 "Series history" = true
 # each run of those numbers as a row, for a series that started over from #1 or changed its name
 "Numbered runs" = true
-Attendance = true
+Entrants = true
 Years = true
 "Map of where people are from" = true
-"Biggest events" = true
+"Biggest brackets" = true
 "Cumulative unique players" = true
 "Newcomers by year" = true
 "Events attended" = true
@@ -224,7 +224,7 @@ Upsets = true
 Doubles = true
 "Doubles results" = true
 "Doubles wins by partner" = true
-"Other brackets" = true
+"Side events" = true
 "Most events" = true
 Series = true
 "Plays elsewhere too" = true
@@ -247,7 +247,7 @@ biggest_events = 10
 head_to_heads = 10
 # a town with fewer players than this counts toward its state instead, so a pin never points at one person
 fewest_on_map = 3
-# main brackets someone needs to be in the Consistency card
+# singles brackets a player needs to have entered to be in the Consistency card
 consistency_brackets = 10
 # games a character needs to be in the win rate chart. the table under it has them all
 win_rate_games = 20
