@@ -2,15 +2,149 @@
 
 This makes a site like the ones for [Monday Night SmashBall](https://monday-night-smashball.vercel.app)
 and [UB Smash](https://ub-smash.vercel.app): one page for the series, with entrants over time,
-who wins, characters, head-to-heads and every bracket listed. It works for any series on start.gg,
-Smash or not.
+who wins, characters, head-to-heads and every bracket listed. You also get all of it as Excel files.
 
-To follow one series, you only change `config.toml`. Everything else is already set up.
+There are two ways to do it. `start.py` does one series with one command, and it's the one most people want. The second
+half of this guide is for following several series, or a whole city, on one site.
+
+# One series, one command
+
+## 1. Download it
+
+You need [Python 3.11 or newer](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** in the
+installer.
+
+Then get this project. Either press **Code → Download ZIP** on
+[its GitHub page](https://github.com/SameerJain/smash-tournament-parser) and unzip it, or:
+
+```
+git clone https://github.com/SameerJain/smash-tournament-parser.git
+```
+
+Open a terminal in the folder that has `start.py` in it. On Windows, open the folder in File Explorer, type
+`powershell` in the address bar and press Enter. Then install what it needs, once:
+
+```
+python -m pip install -r requirements.txt
+```
+
+On a Mac or Linux, use `python3`, and make a virtual environment first if pip says the environment is externally managed:
+
+```
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+## 2. Get a start.gg token
+
+A token is a free key that lets the script ask start.gg for results. Log in to start.gg, open
+[Developer Settings](https://start.gg/admin/profile/developer), press **Create new token**, name it anything, and copy
+it. start.gg only shows it once, and it lasts a year.
+
+The script asks for it the first time and keeps it in a file called `.env`. Don't share that file.
+
+## 3. Run it
+
+Use the series' name as it is on start.gg, without the number:
+
+```
+python start.py "Monday Night SmashBall"
+```
+
+It finds every tournament with that in its name, pulls the brackets, works out the numbers and opens the site in your
+browser. start.gg only allows 80 requests a minute, so the first run is slow: Monday Night SmashBall (187 tournaments,
+254 brackets) took 30 minutes when timed on Dec 23, 2026. You can stop it with Ctrl+C, and the next run carries on
+from there.
+
+Run the same command again whenever you want the new results. It re-searches and re-checks the map places, so a big
+series took 8 minutes the second time on Dec 23, 2026 - but it only re-pulled 2 brackets, the ones under 14 days old.
+On Windows, double-clicking `run-series.bat` in this folder does the same thing.
+
+| When | Command |
+| --- | --- |
+| The series has gone by more than one name. The first is the one on the site | `python start.py "UB Smash" "Smash Royale"` |
+| Other people's tournaments have the same name | `python start.py "The Den" --near=42.8864,-78.8784 --radius=25mi` |
+| You just want to open the site again | `python start.py "The Den" --view` |
+| You want the results without opening the site | `python start.py "The Den" --no-view` |
+
+For `--near`, right-click the venue on Google Maps to copy its latitude and longitude. If you already ran it without
+`--near`, add `--fewer` that one time. The script keeps the longer list otherwise, in case start.gg had a bad day.
+
+## 4. What you get
+
+Everything is in `my-series/`, in a folder named after the series:
+
+```
+my-series/monday-night-smashball/
+  monday-night-smashball.xlsx     every tournament, bracket, placing, set, game and player
+  site/                           the website. this is the folder to put online
+  site/data/                      the numbers on the website, as Excel files
+  data/                           what start.gg sent. keep this one to yourself
+```
+
+**For Excel,** open the `.xlsx` in the series' folder. It works in Google Sheets and LibreOffice too. Every sheet has
+its headings frozen, so turn on **Data → Filter** to look someone up. The next run writes the file again, so save
+your own changes under another name, and close it before you run the script.
+
+**For the web view,** use `--view`. Opening `site/index.html` by double-clicking doesn't work, because browsers
+don't let a page opened that way read the Excel files next to it.
+
+## 5. Put it online
+
+Only upload the `site` folder. `data/locations.json` ties accounts to where people live, so the `data` folder next to
+it stays on your computer.
+
+The easiest way needs no terminal: log in to Netlify, open [Netlify Drop](https://app.netlify.com/drop), and drag the
+`site` folder onto it. To update it later, run the script again and drag the folder onto the box in your project's
+**Deploys** page.
+
+With Vercel's command line tool it's one command, which asks a few questions the first time. The same one updates it:
+
+```
+npx vercel deploy my-series/monday-night-smashball/site --prod
+```
+
+## 6. Change it
+
+These are read by `start.py` too, and each one takes effect the next time you run it:
+
+- **Cards:** set any of them to `false` under `[sections]` in `config.toml`.
+- **Another game:** the list starts out as Smash and Rivals of Aether. For anything else, put its number in `games`
+  under `[scraper]`.
+- **A tournament that shouldn't be there, or one that's missing:** put its start.gg link in `skip` or `add` there.
+- **Time zone:** `time_zone` under `[site]`.
+- **Colors and fonts:** `site/theme.css`. Change the one in the main folder, since each run copies it over the
+  series' own.
+- **One person showing up as two:** `people.toml`.
+
+To keep it fresh on Windows, this runs it every morning at 6:
+
+```
+schtasks /Create /SC DAILY /ST 06:00 /TN "My series" /TR "cmd /c cd /d \"C:\path\to\this\folder\" && python start.py \"Monday Night SmashBall\" --no-view >> update.log 2>&1"
+```
+
+## If it doesn't work
+
+- **`python` isn't recognized**: install Python again with **Add python.exe to PATH** ticked, and open a new terminal.
+- **It says something is missing**: run the `pip install` line from step 1.
+- **start.gg didn't take the token**: delete `.env`, make a new token and run it again.
+- **No tournaments**: copy the name from a tournament's page on start.gg, leave the number off, and check its game is in `games`.
+- **Tournaments that aren't yours**: look at the Tournaments sheet to see which, then use `--near` or `skip`.
+- **Access is denied on an .xlsx**: it's open in Excel. Close it and run it again.
+
+# Several series, or a whole city
+
+This way everything comes from `config.toml`, and the results go in `data/` and `site/` in the main folder. This repo's
+own `config.toml` follows series around upstate New York, so change these before you run it:
+
+- `[[areas]]` and `[series_names]`, which are about those series
+- `command` under `[deploy]`, which puts the site on this repo's own Vercel projects. Make it `""`
 
 ## 1. Get ready
 
 ```
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 Make a start.gg token (start.gg → your profile → Developer Settings → Personal Access Tokens) and put

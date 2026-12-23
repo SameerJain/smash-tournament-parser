@@ -287,7 +287,10 @@ def read_icons():
 def load():
     tournaments = read_json(DATA / "tournaments.json", [])
     if not tournaments:
-        raise SystemExit("There's nothing in data/ yet. Run python backend/update.py first.")
+        raise SystemExit(
+            "No tournaments. Check the name is spelled the way it is on start.gg, and that its game is in config.toml's "
+            "games. If you haven't pulled any yet, run python backend/update.py first."
+        )
     brackets, placings, sets, games = read_brackets(tournaments)
 
     # who's who

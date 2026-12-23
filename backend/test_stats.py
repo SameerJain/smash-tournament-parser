@@ -1,8 +1,13 @@
 """Small fixtures for repeat entries, missing winners and main-bracket counts."""
 
 import contextlib
+import copy
+import importlib.util
 import io
+import os
 import re
+import sys
+import tempfile
 import time
 import unittest
 from datetime import datetime
@@ -11,12 +16,10 @@ from types import SimpleNamespace
 from unittest import mock
 from zoneinfo import ZoneInfo
 
-import pandas as pd
-
 import find
+import pandas as pd
 import settings
 import stats
-
 from cards import CARDS, PAGE_CARDS
 from cards.attendance import attendance, unique_players
 from cards.characters import characters, characters_by_year, likely_range
@@ -353,6 +356,38 @@ class AddedSectionsTest(unittest.TestCase):
         self.assertFalse(settings["Compare series"])
 
 
+class OneSeriesTest(unittest.TestCase):
+    def follow(self, *args):
+        """What the settings are after following one series. They go back to normal after the test."""
+        names = ["DATA", "EVENTS", "SITE", "SITE_DATA", "SITE_NAME", "AREAS", "TABLES_FILE"]
+        for patch in [
+            mock.patch.multiple(settings, **{name: getattr(settings, name) for name in names}),
+            mock.patch.object(settings, "CONFIG", copy.deepcopy(settings.CONFIG)),
+        ]:
+            patch.start()
+            self.addCleanup(patch.stop)
+        settings.follow_one_series(*args)
+
+    def test_everything_goes_in_the_series_own_folder(self):
+        self.follow(["Friday Night Smash", "FNS"])
+        folder = settings.ROOT / "my-series" / "friday-night-smash"
+        for place in [settings.EVENTS, settings.SITE_DATA, settings.TABLES_FILE]:
+            self.assertIn(folder, place.parents)
+        self.assertEqual(settings.AREAS, [])
+        self.assertEqual(settings.option("scraper", "series", []), ["Friday Night Smash", "FNS"])
+        self.assertEqual(settings.CONFIG["series_names"]["FNS"], "Friday Night Smash")
+
+    def test_near_searches_the_area_and_not_the_world(self):
+        self.follow(["The Den"], "42.8864, -78.8784", "10mi")
+        area = {"name": "The Den", "center": "42.8864,-78.8784", "radius": "10mi", "series": ["The Den"]}
+        self.assertEqual(settings.AREAS, [area])
+        self.assertEqual(settings.option("scraper", "series", None), [])
+
+    def test_names_in_other_alphabets_get_their_own_folders(self):
+        self.follow(["スマバ"])
+        self.assertEqual(settings.DATA.parent.name, "スマバ")
+
+
 class DetailSheetsTest(unittest.TestCase):
     def setUp(self):
         events = pd.DataFrame(
@@ -680,6 +715,54 @@ class SheetNamesTest(unittest.TestCase):
         asked = set(re.findall(r'setting\("([^"]+)"', self.app_js()))
         self.assertTrue(asked)
         self.assertLessEqual(asked, set(site_settings().columns))
+
+
+class SearchWindowsTest(unittest.TestCase):
+    def test_search_runs_a_year_at_a_time_and_splits_a_window_past_the_limit(self):
+        calls = []
+
+        def fake(query, variables, path, per_page):
+            past_filter = variables["filter"]
+            calls.append((past_filter["afterDate"], past_filter["beforeDate"]))
+            if past_filter["beforeDate"] - past_filter["afterDate"] > 300 * 86400:
+                raise RuntimeError("Cannot query more than the 10,000th entry")
+            return [{"id": past_filter["afterDate"]}]
+
+        with mock.patch.object(find.startgg, "ask_all_pages", fake):
+            found = find.startgg.search_tournaments({"name": "Monday Night SmashBall"})
+        self.assertTrue(found)
+        self.assertEqual(len({t["id"] for t in found}), len(found))  # no window counted twice
+        widest = max(before - after for after, before in calls)
+        self.assertLessEqual(widest, 366 * 86400)
+
+    def test_upcoming_search_is_one_window(self):
+        calls = []
+
+        def fake(query, variables, path, per_page):
+            calls.append(variables["filter"])
+            return []
+
+        with mock.patch.object(find.startgg, "ask_all_pages", fake):
+            find.startgg.search_tournaments({"name": "The Den"}, "upcoming")
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(calls[0]["upcoming"])
+
+
+class TokenPromptTest(unittest.TestCase):
+    def test_no_token_and_no_terminal_exits_instead_of_hanging(self):
+        # a scheduled or redirected first run has a console to wait on forever; say so instead
+        spec = importlib.util.spec_from_file_location("start_script", Path(__file__).parent.parent / "start.py")
+        start_script = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(start_script)
+        env = {k: v for k, v in os.environ.items() if k != "STARTGG_TOKEN"}
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch.dict(os.environ, env, clear=True),
+            mock.patch.object(settings, "ROOT", Path(folder)),
+            mock.patch.object(sys, "stdin", io.StringIO("")),
+            self.assertRaises(SystemExit),
+        ):
+            start_script.ask_for_token()
 
 
 if __name__ == "__main__":

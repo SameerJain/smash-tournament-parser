@@ -93,7 +93,7 @@ def save(t):
         "Merged accounts": t.merges,
     }
     write_workbook(TABLES_FILE, sheets)
-    print(f"Saved data/{TABLES_FILE.name}")
+    print(f"Saved {TABLES_FILE}")
 
 
 if __name__ == "__main__":

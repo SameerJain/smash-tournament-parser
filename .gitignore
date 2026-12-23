@@ -5,6 +5,9 @@
 # locations.json in it also ties accounts to where people live, so it stays on the computer that ran the update
 /data/
 
+# what start.py makes, one folder for each series. its data/ has a locations.json too
+/my-series/
+
 *.log
 __pycache__/
 .vercel

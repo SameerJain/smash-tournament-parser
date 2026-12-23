@@ -14,14 +14,21 @@ import tables
 import workbook
 from settings import ROOT, option
 
-print(f"Update started {datetime.now():%Y-%m-%d %H:%M}")
-scrape.main([])
-data = tables.load()
-workbook.save(data)
-stats.main(data)
-if "--deploy" in sys.argv:
+
+def update(scrape_args):
+    # a log file on Windows can't hold every letter in a tournament's name, and a ? there beats stopping
+    sys.stdout.reconfigure(errors="replace")
+    print(f"Update started {datetime.now():%Y-%m-%d %H:%M}")
+    scrape.main(scrape_args)
+    data = tables.load()
+    workbook.save(data)
+    stats.main(data)
+    print(f"Update finished {datetime.now():%Y-%m-%d %H:%M}")
+
+
+if __name__ == "__main__":
+    update([])
     command = option("deploy", "command", "")
-    if command:
+    if "--deploy" in sys.argv and command:
         print(f"Deploying: {command}")
         subprocess.run(command, shell=True, cwd=ROOT, check=True)
-print(f"Update finished {datetime.now():%Y-%m-%d %H:%M}")

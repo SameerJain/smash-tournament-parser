@@ -3,10 +3,11 @@
 python backend/serve.py
 """
 
+import webbrowser
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from settings import ROOT
+from settings import SITE
 
 PORT = 4321
 
@@ -28,15 +29,27 @@ HEADERS = {
 
 
 class Handler(SimpleHTTPRequestHandler):
+    # Windows can have .js down as plain text, and then the browser won't run it
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript"}
+
     def end_headers(self):
         for name, value in HEADERS.items():
             self.send_header(name, value)
         super().end_headers()
 
 
+def serve(port=PORT, open_page=False):
+    """Shows the site until Ctrl+C. Port 0 is any free one."""
+    server = ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, directory=SITE))
+    address = f"http://127.0.0.1:{server.server_port}"
+    print(f"Open {address} (Ctrl+C here stops it)", flush=True)
+    if open_page:
+        webbrowser.open(address)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
 if __name__ == "__main__":
-    server = ThreadingHTTPServer(
-        ("127.0.0.1", PORT), partial(Handler, directory=ROOT / "site")
-    )
-    print(f"Open http://127.0.0.1:{PORT}")
-    server.serve_forever()
+    serve()

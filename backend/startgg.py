@@ -8,9 +8,9 @@ a function here that calls ask() with a query. https://developer.start.gg/docs/i
 import json
 import os
 import time
+from datetime import datetime, timezone
 
 import requests
-
 from settings import ROOT, SITE_NAME, option, slugify
 
 API = "https://api.start.gg/gql/alpha"
@@ -63,6 +63,11 @@ def ask(query, variables=None):
             time.sleep(min(60, 5 * 2**attempt))
             continue
 
+        if response.status_code in (400, 401) and "authentication token" in response.text:
+            raise SystemExit(
+                "start.gg didn't take the token in .env. They last a year, so it may be an old one. Delete .env, and "
+                "make a new token at https://start.gg/admin/profile/developer"
+            )
         response.raise_for_status()
         body = response.json()
         if body.get("errors"):
@@ -107,6 +112,20 @@ TOURNAMENT_FIELDS = f"""
 """
 
 
+def _window_search(query, search, after, before):
+    """One date window of a tournament search. A window start.gg still turns down for passing its 10,000-entry
+    limit is searched as two halves instead."""
+    try:
+        return ask_all_pages(
+            query, {"filter": {**search, "afterDate": after, "beforeDate": before}}, ["tournaments"], per_page=100
+        )
+    except RuntimeError as error:
+        if "10,000th" in str(error) and before - after > 86400:
+            middle = (after + before) // 2
+            return _window_search(query, search, after, middle) + _window_search(query, search, middle, before)
+        raise
+
+
 def search_tournaments(search, when="past"):
     """Tournaments with one of our games. search is start.gg's filter, like a place or a name, and when is past or
     upcoming."""
@@ -118,7 +137,32 @@ def search_tournaments(search, when="past"):
             }}
         }}"""
     search = {when: True, "videogameIds": GAMES, **search}
-    return ask_all_pages(query, {"filter": search}, ["tournaments"], per_page=40)
+    if "afterDate" in search or "beforeDate" in search:
+        return ask_all_pages(query, {"filter": search}, ["tournaments"], per_page=100)
+
+    # a name search is loose (Monday Night SmashBall matches 16,000 tournaments that only share a word), and
+    # start.gg turns down any page past its 10,000th entry, so the search runs a year at a time
+    now = int(time.time())
+    if when == "upcoming":
+        spans = [(now - 86400, now + 2 * 365 * 86400)]
+    else:
+        spans = []
+        year = 2010
+        while True:
+            start = int(datetime(year, 1, 1, tzinfo=timezone.utc).timestamp())
+            end = int(datetime(year + 1, 1, 1, tzinfo=timezone.utc).timestamp())
+            spans.append((start, end))
+            if start > now:
+                break
+            year += 1
+
+    found, seen = [], set()
+    for after, before in spans:
+        for tournament in _window_search(query, search, after, before):
+            if tournament["id"] not in seen:
+                seen.add(tournament["id"])
+                found.append(tournament)
+    return found
 
 
 def tournaments_run_by(user_id, when="past"):

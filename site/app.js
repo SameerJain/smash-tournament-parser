@@ -355,7 +355,7 @@ function canSayWho() {
 function draw() {
   const page = currentPage();
   document.documentElement.dataset.game = view.Game;
-  document.title = `${page.Page} | ${setting("Name", "Tournament series")}`;
+  document.title = [...new Set([page.Page, setting("Name", "Tournament series")])].join(" | ");
   document.getElementById("project-name").textContent = setting("Name", "");
   document.getElementById("title").textContent = page.Page;
   const lede = page.About || setting("Description", "");

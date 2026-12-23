@@ -13,6 +13,19 @@ Newcomers and return rates follow first recorded appearances in the selected pic
 singles brackets, for players who entered at least 10. First wins are the earliest recorded singles
 wins in those picks, rather than a claim about a player's whole career.
 
+## Just want your series?
+
+```
+python -m pip install -r requirements.txt
+python start.py "Monday Night SmashBall"
+```
+
+That pulls every result for one series, opens its site, and saves it all as Excel files in `my-series/`. It asks for a
+free start.gg token the first time. **[GUIDE.md](GUIDE.md)** goes through it from the download to putting the site online.
+Tested on Windows; Mac and Linux are untested. On Windows, double-clicking `run-series.bat` does the same thing.
+
+The rest of this page is about following many series at once, and how it all works.
+
 ## Screenshots
 
 The combined page's entrants chart: tick a few series to compare just those, press Play and the
@@ -135,8 +148,8 @@ same time. Every merge is in the `Merged accounts` sheet of the workbook in `dat
 
 ## Building a site for your own series
 
-**`GUIDE.md`** walks through it: one tournament series, which tournaments to pull, fixing the names it
-gets wrong, switching cards off, and putting the `site/` folder online.
+**[GUIDE.md](GUIDE.md)** walks through it: one series with `start.py`, or many with `config.toml`, then fixing the
+names it gets wrong, switching cards off, and putting the site online.
 
 ## Changing things
 
@@ -183,6 +196,7 @@ node --test site/logic.test.mjs
 ## Files
 
 ```
+start.py             one series with one command, in a folder of its own
 config.toml          what to pull from start.gg
 package.json         says the site's JavaScript is ES modules, for the node tests
 people.toml          fixes for who's who
@@ -205,6 +219,7 @@ backend/
   update.py          runs all three steps
   serve.py           shows the site on this computer
 data/                what start.gg sent, as it sent it (not committed)
+my-series/           what start.py makes, one folder for each series (not committed)
 site/
   index.html, style.css, theme.css
   app.js             pages, views, cards and tables
@@ -214,6 +229,7 @@ site/
   xlsx.js            reads the Excel files
   data/              _pages.xlsx (the pages and site settings, read first) and one Excel file per page
 screenshots/         the pictures at the top of this readme
+VIDEO.md             the plan for the how-to video, and notes for an AI helping make it
 ```
 
 The people map uses the location on each player's start.gg profile. It only shows a town with at least 3

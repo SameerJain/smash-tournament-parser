@@ -117,7 +117,7 @@ def find_tournaments(allow_fewer=False):
     if len(tournaments) < 0.9 * len(last_time) and not allow_fewer:
         print(
             f"Only found {len(tournaments)} tournaments, and last time it was {len(last_time)}, so last time's list "
-            "stays. If you took something out of config.toml, run this again with --fewer"
+            "stays. If you asked for fewer on purpose, run this again with --fewer"
         )
         return last_time
 
