@@ -16,7 +16,7 @@ it. If you're the AI, read "For the AI" first, then `GUIDE.md`, which is what th
 2. Turn your weekly into a stats website with one command
 3. Your tournament series has years of data. Here's how to get it
 
-**Thumbnail:** the entrants chart from the site on one side, an Excel sheet on the other, and the words "ONE COMMAND".
+**Thumbnail:** the entrants chart from the site, in the new design, on one side, an Excel sheet on the other, and the words "ONE COMMAND".
 
 ## Before recording
 
@@ -43,7 +43,7 @@ Times are targets. The voiceover is a first draft, so say it your own way.
 | 3. Install | 1:15–1:45 | Open the folder, type `powershell` in the address bar, Enter. Run the pip line. | "Open the folder, type powershell up here, and press Enter. Paste this line. You only do this once." |
 | 4. Token | 1:45–2:30 | start.gg Developer Settings, **Create new token**. Blur the token. | "start.gg needs to know who's asking, so make a free token here. Copy it now, because it only shows once. It works like a password, so don't share it." |
 | 5. Run it | 2:30–3:40 | Run the command and paste the token at the prompt. Let a few "Bracket 12 of 254" lines go by, then speed it up with a clock in the corner. The browser opens by itself. | "Type python start.py and your series' name in quotes, spelled like it is on start.gg, without the number. The first run is slow, because start.gg only allows 80 requests a minute. A big weekly took about half an hour when I timed it. If you stop it, it picks up where it left off." |
-| 6. The site | 3:40–4:50 | Entrants chart, Winners, click a number to see who's behind it, matchup matrix, head-to-heads. Switch the game. | "Here's your site. You can click almost any number to see who's in it." |
+| 6. The site | 3:40–4:50 | Entrants chart, Winners, click a number to see who's behind it, matchup matrix, head-to-heads. Switch the game. Then change `"new"` to `"classic"` in `site/design.js`, run it with `--view`, and change it back. Point at `LINKS` in the same file. | "Here's your site. You can click almost any number to see who's in it. There are two designs, and one word in this file switches them. Your Discord and Twitch links go here too." |
 | 7. Excel | 4:50–5:30 | `my-series`, the series' folder, open the `.xlsx`. Go through the sheet tabs. Data → Filter, then look up one player in Placings. | "If you'd rather work in Excel, it's all here. Every tournament, placing, set and game. Turn on filters and you can look up anyone." |
 | 8. Put it online | 5:30–6:15 | Log in to Netlify, drag the `site` folder onto Netlify Drop, open the link on a phone. | "To share it, drag this one folder, site, onto Netlify Drop. Only that one. The data folder next to it stays with you. Now it has a link." |
 | 9. Updates and fixes | 6:15–6:45 | Run the same command again. Show the `--near` line as text on screen. | "After next week's event, run the same command again and it only gets what's new. If somebody else's tournaments show up because they share your name, add near, and it only looks around your venue." |
@@ -104,6 +104,9 @@ card on the site means.
   someone else's series.
 - The site is plain files with no server or database, so any static host works.
 - Double-clicking `index.html` doesn't work. `--view` does.
+- There are two designs, new and classic, with the same cards and numbers. `DESIGN` in `site/design.js` picks one, and new
+  is the default. Links and clips are in that file too, and start out empty.
+- `--view` also picks up changes to anything in `site/`, without asking start.gg.
 - The game list starts as Smash and Rivals of Aether. Other games need their number added in `config.toml`.
 
 **Don't say**

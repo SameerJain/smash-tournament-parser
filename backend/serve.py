@@ -11,6 +11,9 @@ from settings import SITE
 
 PORT = 4321
 
+# a page asks for about 25 small files at once, and the usual line of 5 can turn some away
+ThreadingHTTPServer.request_queue_size = 64
+
 # the same rules as the page's own, plus the ones a page can't set for itself
 HEADERS = {
     "Content-Security-Policy": (
@@ -18,7 +21,9 @@ HEADERS = {
         "script-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js; "
         "style-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css; "
         "img-src 'self' data: https://images.start.gg https://tile.openstreetmap.org; "
-        "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        "connect-src 'self'; font-src 'self'; "
+        "frame-src https://clips.twitch.tv https://twitter.com https://platform.twitter.com https://www.youtube-nocookie.com; "
+        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     ),
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",

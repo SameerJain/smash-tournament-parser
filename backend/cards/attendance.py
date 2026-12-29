@@ -68,7 +68,7 @@ def years(v):
                 "Events": len(events),
                 "Players": players.nunique(),
                 "Average": round(events.players.mean(), 1),
-                "Champions": events.winner.nunique(),
+                "Distinct champs": events.winner.nunique(),
                 "Most wins": most_wins(v.t, events),
                 "Biggest": biggest["name"],
                 "Biggest link": biggest.link,

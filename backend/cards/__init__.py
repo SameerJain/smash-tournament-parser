@@ -4,8 +4,8 @@ To add a card:
   1. write its function in one of the files here. it gets a View (see stats.py) and returns a table, or None to have no
      card
   2. list it in CARDS below, under the name its sheet should have
-  3. add that name to SECTIONS in site/app.js, which says where on the page it goes
-  4. if people should be able to turn it off, add it to [sections] in config.toml
+  3. add that name to SECTIONS in site/layout.js, which says where on the page it goes
+  4. it shows as a plain table. for a chart, give it a function in site/code/cards/ and list that in site/code/sections.js
 
 What the site does with a table:
   - "Player link" next to "Player" makes the name a link, and "Main icon" puts a picture next to "Main"
@@ -19,7 +19,13 @@ from cards.doubles import doubles, doubles_by_partner, doubles_results
 from cards.lists import character_games, event_players, every_event, next_event
 from cards.maps import people_map, usual_venues, venues
 from cards.numbers import event_numbers, numbered_runs, numbers, page_numbers
-from cards.sets import most_head_to_heads, notable_upsets, set_records, upsets
+from cards.sets import (
+    head_to_head_sets,
+    most_head_to_heads,
+    notable_upsets,
+    set_records,
+    upsets,
+)
 from cards.visits import (
     events_attended,
     most_events,
@@ -29,9 +35,11 @@ from cards.visits import (
     visits_by_year,
 )
 from cards.winners import consistency, first_wins, other_brackets, win_streaks, winners
+from cards.wrapped import wrapped
 
 # worked out once for every view of a page
 CARDS = {
+    "Wrapped": wrapped,
     "Numbers": numbers,
     "Series history": event_numbers,
     "Numbered runs": numbered_runs,
@@ -54,6 +62,7 @@ CARDS = {
     "Characters": characters,
     "Characters by year": characters_by_year,
     "Most played head-to-heads": most_head_to_heads,
+    "Head-to-head sets": head_to_head_sets,
     "Consistency": consistency,
     "Notable upsets": notable_upsets,
     "Upsets": upsets,

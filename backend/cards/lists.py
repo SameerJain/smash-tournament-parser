@@ -33,6 +33,10 @@ def every_event(v):
         table["Held"] = about.Where
     if v.page["kind"] == "series" and v.pick["Weeks"] == "All" and v.has_both("off_week"):
         table["Week"] = about.Weeks
+    # how many sets each one had, for the list behind Wrapped's count
+    event_of = v.brackets.set_index("bracket").event
+    sets = v.sets.bracket.map(event_of).value_counts()
+    table["_sets"] = sets.reindex(events.index, fill_value=0)
     # hidden columns the month and weekday cards use to filter this list when a bar is clicked
     dates = pd.to_datetime(events.date)
     table["_month"] = dates.dt.strftime("%b").to_numpy()

@@ -105,17 +105,31 @@ With Vercel's command line tool it's one command, which asks a few questions the
 npx vercel deploy my-series/monday-night-smashball/site --prod
 ```
 
+When the link is posted in a chat, it shows the series' name and totals. For a picture of them too, put the site's
+address in `address` under `[site]` in `config.toml`, run the script again and upload the folder again. The picture is
+made with Edge or Chrome, so one of them has to be installed.
+
 ## 6. Change it
 
-These are read by `start.py` too, and each one takes effect the next time you run it:
+Change the files in the main folder, since each run copies `site/` over the series' own. To see a change to anything in
+`site/`, run the command with `--view`, which doesn't ask start.gg for anything. The rest needs a normal run.
 
-- **Cards:** set any of them to `false` under `[sections]` in `config.toml`.
+- **The design:** `DESIGN` in `site/design.js`. `"new"` is what you get to begin with: a band of color across the top and
+  big numbers, like the two sites at the start of this guide. `"classic"` has every card in a box.
+- **Your links:** `LINKS` in `site/design.js`, for a Discord, Twitch, YouTube, X or Instagram. They go at the top with
+  their logos. Any other site works too, without a logo.
+- **Clips:** `CLIPS` in `site/design.js` takes links to Twitch clips, YouTube videos and X posts. They play in a window on
+  the site. With none there, there is no Clips button.
+- **Cards:** `site/layout.js` lists them in order. Move a line to move a card, or delete it to hide one.
+- **Text:** `site/words.js`.
+- **Colors and fonts:** `site/theme.css`. Each game has one `--game` color, and the rest are mixed from it. White words
+  go on it, so pick a dark one.
 - **Another game:** the list starts out as Smash and Rivals of Aether. For anything else, put its number in `games`
-  under `[scraper]`.
+  under `[scraper]` in `config.toml`.
 - **A tournament that shouldn't be there, or one that's missing:** put its start.gg link in `skip` or `add` there.
 - **Time zone:** `time_zone` under `[site]`.
-- **Colors and fonts:** `site/theme.css`. Change the one in the main folder, since each run copies it over the
-  series' own.
+- **Wrapped:** a recap of the year shows by itself from December 16 through January 10, once a year has 8 events and 100
+  sets. To hide it, delete its line in `site/layout.js`.
 - **One person showing up as two:** `people.toml`.
 
 To keep it fresh on Windows, this runs it every morning at 6:
@@ -136,10 +150,7 @@ schtasks /Create /SC DAILY /ST 06:00 /TN "My series" /TR "cmd /c cd /d \"C:\path
 # Several series, or a whole city
 
 This way everything comes from `config.toml`, and the results go in `data/` and `site/` in the main folder. This repo's
-own `config.toml` follows series around upstate New York, so change these before you run it:
-
-- `[[areas]]` and `[series_names]`, which are about those series
-- `command` under `[deploy]`, which puts the site on this repo's own Vercel projects. Make it `""`
+own `config.toml` follows series around upstate New York, so change `[[areas]]` and `[series_names]` before you run it.
 
 ## 1. Get ready
 
@@ -191,8 +202,9 @@ Smash #142" is in Friday Night Smash. When that comes out wrong — a club that 
 say — say so under `[series_names]`: anything with the words on the left in its name goes in the series
 on the right.
 
-Under `[brackets]` you can say which words make a bracket the singles one, which make it a side event,
-and which words in a tournament's name make it an off week. An event is one game at one tournament, so
+Under `[brackets]` you can say which words make a bracket the singles one, which make it a side event or one with
+odd rules, and which words in a tournament's name make it an off week. Everyone in a side or odd-rules bracket counts
+as being there, but its sets aren't in the set counts, head-to-heads or characters. An event is one game at one tournament, so
 Ultimate singles and doubles at the same weekly are two events.
 
 ## 4. Run it
@@ -216,21 +228,23 @@ Two players who are really one person (a typed-in entry, or a new account) are f
 
 ## 5. What's on the pages
 
-Every card on a page can be turned off under `[sections]` in `config.toml`; set it to `false`, run the
-update, and the card is gone. A card with nothing to show for the view picked is left off that view
-anyway.
+`site/layout.js` lists every card in order, by section. Delete a line to hide a card, or move it to put the card
+somewhere else, then reload the page. A card with nothing to show for the view picked is left off that view anyway.
 
-`Event players` and `Character games` are not cards. They are the lists the site works things out from
-as you click: clicking a bar or a count lists who is behind it, and the matchup matrix comes from the
-characters both players picked in each game. Turning `Event players` off takes those clicks away (the numbers
-stay); turning `Character games` off takes the matrix and one-character matchups away.
+**Wrapped**, the recap of each year, is there all year in the page files, but the site only shows it from
+December 16 through January 10. If it's missing in between, the year has fewer than 8 events or 100 sets
+for the picks showing.
+
+Hiding a card doesn't take its numbers out of the Excel files. For that, put its name in `leave_out` under `[cards]` in
+`config.toml` and run the update. The note above that line says what happens without the three lists behind the clicks.
 
 To add a card of your own: write a function in one of the files in `backend/cards/` that takes a view
 and returns a table (or nothing), list it in `CARDS` in `backend/cards/__init__.py` under its sheet
-name, and add that name to `SECTIONS` in `site/app.js` where it should go on the page. The header of
+name, and add that name to `site/layout.js` where it should go on the page. The top of
 `backend/cards/__init__.py` spells it out.
 
-Colors and fonts are in `site/theme.css`. To recolor a game's pages, change its one `--game` color.
+The text is in `site/words.js`, and colors and fonts are in `site/theme.css`. To recolor a game's pages, change its one
+`--game` color. The design, your links and your clips are in `site/design.js`.
 
 ## 6. Put it online
 
@@ -238,6 +252,8 @@ The site is the `site/` folder: plain HTML, CSS and JavaScript reading the Excel
 Any static host serves it — point the host at `site/`. The two sites built from this template so far
 live at ub-smash.vercel.app and monday-night-smashball.vercel.app, each deployed with
 `vercel deploy site --prod` after linking that folder to the project.
+
+Put the site's address in `address` under `[site]`, and posting its link shows a picture of the totals.
 
 To deploy on every update, set `[deploy] command` and run `python backend/update.py --deploy`. Two
 examples, for the command line tools of each host:
@@ -262,8 +278,8 @@ Put a `--deploy` in that command too if your host is one of the above.
 - **A tournament is in the wrong series**: add a line to `[series_names]`, then run the update.
 - **A series has no page**: it needs `series_min` tournaments, or its name is being split. The
   workbook in `data/` lists every tournament with its series and page.
-- **A card is missing**: it only shows when its sheet has rows for the view picked, and it is on under
-  `[sections]`. The page files in `site/data/` show what was made.
+- **A card is missing**: it only shows when its sheet has rows for the view picked, its line is in `site/layout.js`, and
+  it isn't in `leave_out` in `config.toml`. The page files in `site/data/` show what was made.
 - **Next event is empty**: only tournaments by a TO already in the data are kept, since anyone can
   make one with any name. One with none of your games posted yet waits for the next update.
 - **Someone is two people, or two people are one**: check the "Merged accounts" sheet in the workbook

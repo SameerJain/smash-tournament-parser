@@ -1,0 +1,4 @@
+archivo.woff2 is Archivo, unchanged apart from its file format.
+
+Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+Licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org

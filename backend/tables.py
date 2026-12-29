@@ -2,9 +2,9 @@
 
     brackets     every bracket, with its tournament's name, date and venue
     events       one game at one tournament. its main bracket says who won
-    attendance   who was at each event, each person once
+    attendance   who came to each event, each person once
     placings     where everyone finished in every bracket
-    sets         every singles set, and games has the characters in them
+    sets         every set in a real singles bracket, and games has the characters in them
     teams        every doubles team, and team_sets has their sets
     people       who's who, after putting accounts together
 
@@ -205,11 +205,8 @@ def doubles_sets(sets, teams):
 
 
 def add_chances(sets, brackets):
-    """Adds each winner's chance beforehand. Side events don't get one, or anything where people didn't pick their
-    own character."""
-    odd = brackets.bracket_name.map(lambda name: bool(ODD_RULES.search(name)))
-    normal = brackets[(brackets.main | brackets.called_singles) & ~odd]
-    rated = sets[~sets.dq].merge(normal[["bracket", "game", "date"]], on="bracket")
+    """Adds each winner's chance beforehand."""
+    rated = sets[~sets.dq].merge(brackets[["bracket", "game", "date"]], on="bracket")
     return sets.join(pregame_chances(rated.set_index("set")), on="set")
 
 
@@ -232,11 +229,33 @@ def mark_main_brackets(brackets):
     brackets["main"] = brackets.bracket.isin(main.bracket)
 
 
+def real_singles(brackets):
+    """The brackets whose sets and characters count: each main one, and any other called singles. A side bracket, or
+    one with odd rules, only counts toward who came."""
+    odd = brackets.bracket_name.map(lambda name: bool(ODD_RULES.search(name)))
+    return brackets.bracket[(brackets.main | brackets.called_singles) & ~odd]
+
+
+def who_came(signed_up, sets, team_sets, placings, brackets):
+    """signed_up without the no-shows, who have nothing but DQs that day. Someone with no sets saved at all stays, and
+    so does anyone in a top 8."""
+    singles = [sets[["bracket", f"{side}_person", "dq"]] for side in ["winner", "loser"]]
+    doubles = [team_sets[["bracket", f"{side}_team", "dq"]].explode(f"{side}_team") for side in ["winner", "loser"]]
+    top_8 = placings.loc[placings.place <= 8, ["bracket", "person"]].assign(dq=False)
+    played = pd.concat([part.set_axis(["bracket", "person", "dq"], axis=1) for part in [*singles, *doubles, top_8]])
+
+    date_of = brackets.set_index("bracket").date
+    only_dqs = played.groupby(["person", played.bracket.map(date_of)]).dq.all()
+    day_of = brackets.drop_duplicates("event").set_index("event").date
+    days = pd.MultiIndex.from_arrays([signed_up.person, signed_up.event.map(day_of)])
+    return signed_up[~days.isin(only_dqs.index[only_dqs])]
+
+
 EVENT_COLUMNS = ["tournament", "name", "link", "date", "found_by", "area", "game", "off_week"]
 EVENT_COLUMNS += ["series", "venue", "address", "lat", "lng", "to_id", "to", "to_link", "online"]
 
 
-def make_events(brackets, attendance, winners):
+def make_events(brackets, signed_up, winners):
     """One row for each game at each tournament."""
     events = brackets.drop_duplicates("event").set_index("event")[EVENT_COLUMNS].copy()
     main = brackets[brackets.main].set_index("event")
@@ -247,7 +266,7 @@ def make_events(brackets, attendance, winners):
     events["online"] = online.where(online.notna(), events.online).astype(bool)
 
     # a bracket that hasn't been pulled yet has no players to count, so its number of entrants stands in
-    players = attendance.groupby("event").size().reindex(events.index)
+    players = signed_up.groupby("event").size().reindex(events.index)
     entrants = brackets.groupby("event").entrants.max()
     events["players"] = players.fillna(entrants).astype(int)
     return events
@@ -307,17 +326,21 @@ def load():
     sets = add_players(sets, placings, "loser", "loser_")
     games = add_players(games[games.bracket.isin(singles)], placings, "entrant", "")
 
-    mark_main_brackets(brackets)
-    sets = add_chances(sets, brackets)
-
     # who was there, and who won
+    mark_main_brackets(brackets)
     brackets["series"] = brackets.name.map(series_name)
     event_of = brackets.set_index("bracket").event
-    attendance = placings.assign(event=placings.bracket.map(event_of))
-    attendance = attendance[["event", "person"]].drop_duplicates()
+    signed_up = placings.assign(event=placings.bracket.map(event_of))
+    signed_up = signed_up[["event", "person"]].drop_duplicates()
+    attendance = who_came(signed_up, sets, team_sets, placings, brackets)
     first_places = placings[placings.place == 1].drop_duplicates("bracket")
     winners = first_places.set_index("bracket").person
-    events = make_events(brackets, attendance, winners)
+    events = make_events(brackets, signed_up, winners)
+
+    # from here on, a side bracket's sets don't count
+    counted = real_singles(brackets)
+    sets = add_chances(sets[sets.bracket.isin(counted)], brackets)
+    games = games[games.bracket.isin(counted)]
 
     # which page each event goes on. make_pages settles what each series is called, so the numbers wait for it
     pages = make_pages(events)

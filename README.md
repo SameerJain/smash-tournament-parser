@@ -29,13 +29,17 @@ The rest of this page is about following many series at once, and how it all wor
 ## Screenshots
 
 The combined page's entrants chart: tick a few series to compare just those, press Play and the
-totals count up with the chart. Dots are per event, blue offline and orange online.
+totals count up with the chart. Each kind of line has its own color, and so do its words and its checkbox.
 
 ![Combined page](screenshots/all-page.jpg)
 
 A series page: the entrants line with its 10-bracket average and yearly trend lines.
 
 ![A series page](screenshots/series-page.jpg)
+
+The same page in the classic design. One line in `site/design.js` picks which one you get.
+
+![The classic design](screenshots/classic.jpg)
 
 The matchup matrix on the Characters cards: each cell is the row character's record against the column
 character, green or red by win rate. Clicking a cell lights up its row and column.
@@ -84,11 +88,20 @@ There are three steps, and `update.py` runs them in order.
    placing, set and game. It saves them in the workbook in `data/` (named after your project), so you can look at all of it in Excel.
 3. **`backend/stats.py`** works out each page's numbers and saves one Excel file per page in `site/data/`.
 
-The site, in `site/`, reads those files. `xlsx.js` reads an Excel file, `charts.js` draws the charts, `map.js`
-draws the maps, and `app.js` does the rest.
+The site, in `site/`, reads those files. The things you'd want to change are in four small files at the top of that
+folder, and the code is in `site/code/`.
 
 There is no database and no build step on purpose: the Excel files are the database. You can open one and
 see every number on the page, and any plain static host can put the site online with nothing to run.
+
+### The two designs
+
+**New** is the look of the two live sites: a band of color across the top, big numbers, no boxes, and a color for each
+Wrapped year. It's the default. **Classic** is the first one, with every card in a box. Both have the same cards and
+numbers, a phone layout, and light and dark. The new one is a second stylesheet, `site/code/new-design.css`, loaded over
+the first, so there's nothing to install or build for either.
+
+`DESIGN` in `site/design.js` picks one. Your links and clips are in that file too, and both designs show them.
 
 ### How tournaments are found
 
@@ -115,7 +128,12 @@ instead of the others, the way casual one-off events are kept apart on the UB Sm
 
 An event is one game at one tournament, so Ultimate singles and doubles at the same weekly are two events.
 Its singles bracket — the biggest one with "singles" in the name — is the one that counts for winners and
-upsets. A tournament with "off week" in its name is an off week.
+upsets. A tournament with one of the `off_week` words from
+`config.toml` in its name is an off week.
+
+Everyone in any bracket of an event counts as being there, unless all their sets were DQs. Sets, head-to-heads and
+characters only come from the normal singles brackets, so redemption, squad strike and other side or odd-rules
+brackets are left out of those. The words that mark them are `side` and `odd_rules` in `config.toml`.
 
 ### Who's who
 
@@ -131,9 +149,14 @@ same time. Every merge is in the `Merged accounts` sheet of the workbook in `dat
 
 ### What some of the cards count
 
+- **Wrapped** is a small recap of a calendar year: who won most, the most played head-to-head, the best newcomer and so
+  on, for the game and picks showing. Clicking one lists the ten that came closest. This year's opens the page, and
+  **Every year wrapped** near the bottom has them all. Both only show from December 16 through January 10, going by
+  `time_zone` in `config.toml` and the day someone opens the page. A year needs 8 events and 100 sets to get one, Top
+  character needs 100 games with one reported that year, and the Misc. events page has none.
 - **Next event** is the soonest tournament still to come, with any others after it. `scrape.py` looks for them on
   every update and keeps the ones run by a TO who's already in the data, since anyone can make a tournament with any
-  name. It comes off the page once it starts, and with nothing posted there's no card.
+  name. Once it starts it's the current event, and it comes off the page 6 hours later. With nothing posted there's no card.
 - **Series history** reads the number out of each event's name, like the 142 in "Friday Night Smash #142", the 3 in
   "The Den 3" or the 23 in "The Hive XXIII". A name without one counts as the next number. Press Play and the totals
   and top winners count up with the chart. Those two cover every game on the page.
@@ -153,44 +176,40 @@ names it gets wrong, switching cards off, and putting the site online.
 
 ## Changing things
 
-Everything you'd want to change is in two files:
+| To change | Open | Then |
+| --- | --- | --- |
+| Which tournaments, series names, and what gets counted | `config.toml` | run `python backend/update.py` |
+| One person who shows up as two, or two as one | `people.toml` | run `python backend/update.py` |
+| The design, your links and your clips | `site/design.js` | reload the page |
+| Which cards and sections show, their order and their names | `site/layout.js` | reload the page |
+| The notes on the cards, the view buttons' names, the text at the bottom | `site/words.js` | reload the page |
+| Colors, fonts, page width and corners | `site/theme.css` | reload the page |
+| How a card works | its file in `site/code/cards/` | reload the page |
+| What's in a card's numbers | its file in `backend/cards/` | run `python backend/update.py` |
 
-- **`config.toml`**: the project name, where to search and how far, which games count, series to pull in from anywhere,
-  tournaments to add or skip, series names when the automatic name comes out wrong, which cards the site shows,
-  under `[sections]`, and under `[pages]` which series the combined page holds, how many of them get their
-  own line on its entrants chart, and whether the combined page offers boxes to tick series and compare
-  them (`compare_series`). The smaller choices inside a card — how many characters the matchup matrix shows, how many games a character
-  needs for the win rate chart, how far ahead Next event looks, how long a shot a win has to be for Notable upsets —
-  are under `[cards]`.
-- **`people.toml`**: player ids that are one person, and player ids to never merge.
+Each file starts with how to use it. A card with nothing to show for the game and weeks picked is left off by itself, and
+so is a section with no cards.
 
-Under `[sections]`, set a card to `false` and the parser leaves it out of the page files, so the site does not show
-it. There is nothing else to change: a section only shows when its sheet is in the page file, and a section with no
-cards left goes away too. A card left out of `[sections]` counts as on.
+Hiding a card in `site/layout.js` still leaves its numbers in the Excel files. To leave them out of those too, put its
+name in `leave_out` under `[cards]` in `config.toml`. Three names there aren't cards but the lists behind the clicks:
+`Event players`, `Character games` and `Head-to-head sets`. They're most of each file's size. Without the first, clicking
+a number no longer says who it is and the Compare series boxes go away. Without the second there are no matchups, and
+without the third a pair's sets can't be opened.
 
-Two rows in `[sections]` are not cards: `Event players` and `Character games`. They are detail sheets the
-parser saves once in each page file, one row per person at each event and one row per game where both players
-picked a character. The site works things out from them as you click: clicking a bar or a count lists who is
-behind it, the matrix cell colors come from the character games, and the combined page's series boxes count
-each player once however many of the ticked series they went to. Turning `Event players` off takes those clicks
-and the boxes away (the numbers themselves stay), along with the unique players in Series history. Turning
-`Character games` off takes the matrix and the one-character matchups away. Both off makes every page file smaller.
-
-After changing either one, run `python backend/update.py`. To pull one series' brackets again without
-searching for new tournaments:
+To pull one series' brackets again without searching for new tournaments:
 
 ```
 python backend/scrape.py --only "Friday Night Smash"
 ```
 
 The counting the site does in the browser (who is behind a number, the series compare totals, the
-matrix records) lives in `site/logic.js` with nothing about the page in it, so it can be checked
+matrix records) lives in `site/code/logic.js` with nothing about the page in it, so it can be checked
 without a browser. The backend checks are in `backend/test_stats.py`, the browser-side ones in
-`site/logic.test.mjs`:
+`site/code/logic.test.mjs`:
 
 ```
 cd backend && python -m unittest test_stats
-node --test site/logic.test.mjs
+node --test site/code/logic.test.mjs
 ```
 
 ## Files
@@ -216,17 +235,35 @@ backend/
   workbook.py        saves all the tables in one workbook in data/, for looking things up
   stats.py           step 3: every page's numbers, in site/data/, plus the detail sheets
   test_stats.py      checks on all three steps
+  preview.py         what a chat shows when the site's link is posted
   update.py          runs all three steps
   serve.py           shows the site on this computer
 data/                what start.gg sent, as it sent it (not committed)
 my-series/           what start.py makes, one folder for each series (not committed)
 site/
-  index.html, style.css, theme.css
-  app.js             pages, views, cards and tables
-  logic.js           the counting behind the clicks, with checks in logic.test.mjs
-  charts.js          charts over time with their play button, bar charts, the strip of events
-  map.js             the people and venue maps
-  xlsx.js            reads the Excel files
+  design.js          new or classic, and your links and clips
+  layout.js          which cards show, and in what order
+  words.js           the text on the page
+  theme.css          colors, fonts and sizes
+  index.html         the empty page the cards go in
+  code/
+    app.js           starts the site and draws the header
+    page.js          what's showing: the page, its numbers and the view picked
+    sections.js      draws the cards in layout.js
+    menu.js          the menu, and the Menu and Dark buttons
+    links.js         your links at the top, and the Clips button
+    logos.js         the logos on those links
+    cards/           one file per kind of card
+    charts/          line charts with their play button, and bars
+    table.js         every table
+    popup.js         the lists that open over the page
+    parts.js         small pieces the cards are built from
+    logic.js         the counting behind the clicks, with checks in logic.test.mjs
+    map.js           the people and venue maps
+    xlsx.js          reads the Excel files
+    style.css        where everything goes
+    new-design.css   what the new design changes about that
+    fonts/           the new design's font, Archivo, and its license
   data/              _pages.xlsx (the pages and site settings, read first) and one Excel file per page
 screenshots/         the pictures at the top of this readme
 VIDEO.md             the plan for the how-to video, and notes for an AI helping make it

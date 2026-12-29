@@ -1,0 +1,921 @@
+/* The layout. The colors, fonts and sizes it uses are all in theme.css. */
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  scrollbar-gutter: stable; /* a popup hides the scrollbar, and nothing should move when it does */
+}
+/* the menu sits in the left margin, and the rest goes down the middle */
+body {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 16px 16px 40px calc(var(--menu-width) + 58px);
+  font: var(--text-size) / 1.4 var(--font);
+  color: var(--text);
+  background: var(--page);
+}
+body.no-menu {
+  padding-left: 16px;
+}
+body.no-menu #menu {
+  display: none;
+}
+
+a {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+h1 {
+  margin: 8px 0 4px;
+  font-size: 30px;
+  line-height: 1.2;
+}
+h3 {
+  margin: 16px 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+h4 {
+  margin: 16px 0 10px;
+  font-size: 18px;
+}
+h5 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+h3 small {
+  color: var(--faint);
+  font-size: 20px;
+}
+h4 span {
+  margin-left: 8px;
+  font-size: var(--text-size);
+  font-weight: normal;
+  color: var(--faint);
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+input[type="search"] {
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--card);
+}
+button {
+  padding: 4px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+button:hover {
+  background: var(--head);
+}
+select,
+input[type="search"] {
+  padding: 5px 6px;
+}
+
+/* ---- the top of the page */
+
+#project-name {
+  margin: 0;
+  color: var(--faint);
+}
+#lede {
+  margin: 0;
+  color: var(--faint);
+  font-size: 15px;
+}
+#links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 6px 0 0;
+}
+#links svg {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+  vertical-align: -2px;
+  fill: currentcolor;
+}
+#clips-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: inherit;
+  text-decoration: underline;
+}
+.clip iframe {
+  display: block;
+  width: min(768px, calc(92vw - 32px));
+  aspect-ratio: 16 / 9;
+  max-height: 60vh;
+  border: 0;
+  background: #000;
+}
+.clip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+.clip-row a {
+  margin-left: auto;
+}
+.picker {
+  display: block;
+  margin-top: 6px;
+  color: var(--faint);
+  font-size: 13px;
+}
+.picker select {
+  max-width: 100%;
+}
+footer {
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.view-row {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+}
+.view-label {
+  flex: 0 0 56px;
+  color: var(--faint);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.view-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.view-choices a {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  font-size: 13px;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.view-choices a:hover {
+  border-color: var(--accent);
+  background: var(--head);
+}
+.view-choices [aria-current] {
+  border-color: var(--game);
+  background: var(--game);
+  color: #fff;
+  font-weight: bold;
+}
+.view-row + .tiles {
+  margin-top: 12px;
+}
+
+/* ---- the menu */
+
+#toolbar {
+  position: fixed;
+  top: 10px;
+  left: max(10px, calc(50% - var(--page-width) / 2 + 8px));
+  z-index: 30;
+  display: flex;
+  gap: 6px;
+}
+#menu {
+  position: fixed;
+  top: 56px;
+  left: max(8px, calc(50% - var(--page-width) / 2 + 8px));
+  width: var(--menu-width);
+  max-height: calc(100vh - 72px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--card);
+}
+.menu-viewing {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.menu-viewing small,
+.menu-head {
+  display: block;
+  color: var(--faint);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.menu-head {
+  margin: 14px 0 4px;
+}
+.menu-link {
+  display: block;
+  margin-bottom: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: left;
+  text-decoration: underline;
+}
+.menu-link:hover {
+  background: none;
+  text-decoration: none;
+}
+.menu-link[aria-current] {
+  font-weight: bold;
+}
+
+/* ---- cards */
+
+.section-head {
+  margin: 28px 0 12px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--line);
+  font-size: 21px;
+  font-weight: normal;
+  line-height: 1.2;
+}
+.card {
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--card);
+  scroll-margin-top: 12px;
+}
+.together {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.together h4 {
+  margin: 6px 0 0;
+}
+.side-by-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px 24px;
+}
+.note {
+  margin: 0 0 12px;
+  color: var(--faint);
+  font-size: 13px;
+}
+.coverage {
+  margin: 0 0 10px;
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+}
+.coverage p {
+  margin: 0;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--card);
+  line-height: 1.2;
+  text-align: left;
+}
+.tile span {
+  font-size: 12px;
+}
+.tile b {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+/* the whole page's numbers are the big ones. the picked view's sit in the same box as its buttons, and stay small */
+.card > .tiles b {
+  font-size: 22px;
+}
+/* Wrapped has names in its tiles, which need more room than a number */
+.wrapped {
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 45%), 1fr));
+}
+.wrapped-year {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.next-event {
+  padding: 6px 8px;
+}
+.next-event h3 {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.next-name {
+  margin: 6px 0 14px;
+  font-size: 26px;
+  font-weight: bold;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.next-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 12px 24px;
+  margin: 0 0 16px;
+}
+.next-facts dt {
+  color: var(--faint);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.next-facts dd {
+  margin: 3px 0 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.next-go {
+  margin: 0;
+}
+.next-go a {
+  display: inline-block;
+  padding: 9px 18px;
+  border-radius: var(--corner);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 16px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+details {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+}
+summary {
+  cursor: pointer;
+}
+
+/* ---- tables */
+
+.scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th,
+td {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+th {
+  background: var(--head);
+  white-space: nowrap;
+  cursor: pointer;
+}
+th:hover {
+  background: var(--head-hover);
+}
+td.day {
+  white-space: nowrap;
+}
+/* an event's name wraps to two or three lines on a phone, not ten */
+td.long {
+  min-width: 15em;
+}
+img.icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.more {
+  margin-top: 8px;
+}
+.search {
+  width: min(260px, 100%);
+  margin-bottom: 8px;
+}
+/* a count that opens a list of who it is. it looks like a link in the table */
+.cell-pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: inherit;
+  text-decoration: underline;
+}
+.cell-pick:hover {
+  background: none;
+  text-decoration: none;
+}
+
+/* ---- charts */
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+svg text {
+  font-size: 11px;
+  fill: var(--faint);
+}
+.grid {
+  stroke: var(--chart-grid);
+}
+.band {
+  fill: var(--chart-band);
+}
+/* charts.js gives each line its --color, from the --chart colors in theme.css */
+.line {
+  fill: var(--color);
+  stroke: var(--color);
+}
+.line path {
+  fill: none;
+  stroke-width: 1.5;
+}
+.dot {
+  stroke: none;
+  cursor: pointer;
+}
+.dot:hover {
+  r: 5px;
+}
+.dot:focus {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.line .average {
+  stroke: var(--chart-average);
+  stroke-dasharray: 6, 3;
+}
+.trend {
+  stroke: var(--chart-trend);
+  stroke-width: 1.5;
+}
+.year-trend {
+  stroke: var(--chart-year);
+  stroke-width: 1.5;
+}
+polygon.year-trend {
+  fill: var(--chart-year);
+  stroke: none;
+}
+.top-dot {
+  fill: var(--chart-top);
+  stroke: none;
+  pointer-events: none;
+}
+svg .top-words {
+  fill: var(--chart-top);
+}
+.focused .line:not(.on) {
+  opacity: 0.12;
+}
+.line-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 4px 0;
+  color: var(--faint);
+  font-size: 12px;
+}
+.line-legend button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.line-legend button:hover {
+  background: none;
+  color: var(--text);
+}
+.line-legend button.on {
+  color: var(--text);
+  font-weight: bold;
+}
+.line-legend i {
+  display: inline-block;
+  width: 18px;
+  margin-right: 5px;
+  border-top: 2px solid var(--color);
+  vertical-align: middle;
+}
+/* barList sets --share, how long a bar is from 0 to 1, and --room, what the longest one leaves for its words */
+.bars {
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  align-items: center;
+  gap: 5px 12px;
+  margin: 4px 0 12px;
+  font-size: 12px;
+}
+.bar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  white-space: nowrap;
+}
+.bar i {
+  flex: none;
+  width: calc((100% - var(--room)) * var(--share));
+  min-width: 2px;
+  height: 18px;
+  border-radius: var(--corner);
+  background: var(--color, var(--bar));
+}
+button.bar:hover {
+  background: var(--head);
+}
+
+/* a thin bar for each event in a year */
+.strip {
+  max-width: 100%;
+  margin-bottom: 6px;
+}
+.strip rect {
+  fill: var(--bar);
+  cursor: pointer;
+}
+.strip rect:hover {
+  opacity: 0.6;
+}
+
+.toggles,
+.series-boxes,
+.character-boxes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 6px 0;
+}
+.series-boxes,
+.character-boxes {
+  max-height: 200px;
+  overflow: auto;
+}
+.toggles input {
+  accent-color: var(--color);
+}
+.toggles label,
+.series-boxes label,
+.character-boxes label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.playbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+}
+.play {
+  min-width: 60px;
+  padding: 5px 14px;
+  border-color: var(--play);
+  background: var(--play);
+  color: var(--on-play);
+  font-weight: bold;
+}
+.play:hover {
+  background: var(--play);
+  opacity: 0.85;
+}
+.playbar input {
+  flex: 1 1 180px;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+.playbar span {
+  flex: 1 1 100%;
+  color: var(--faint);
+  font-size: 13px;
+}
+.tally {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 2px 16px;
+  margin: 0 0 8px;
+}
+.tally div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.tally dt {
+  font-size: 12px;
+}
+.tally dd {
+  margin: 0;
+  font-size: 18px;
+}
+
+#tip {
+  position: fixed;
+  z-index: 1300;
+  max-width: 260px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--corner);
+  background: var(--card);
+  box-shadow: 0 2px 8px var(--shadow);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+/* ---- the matchup matrix */
+
+.matrix {
+  font-size: 12px;
+}
+.matrix td {
+  padding: 2px 4px;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* --strength is how far from even the matchup is, and app.js sets it on each cell */
+.good {
+  background: color-mix(in srgb, var(--good) var(--strength), transparent);
+}
+.bad {
+  background: color-mix(in srgb, var(--bad) var(--strength), transparent);
+}
+.matrix th {
+  padding: 2px 4px;
+  text-align: center;
+  cursor: default;
+}
+.matrix td.empty {
+  color: var(--faint);
+  cursor: default;
+}
+/* the row names stay put while the matrix scrolls sideways */
+.matrix th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  text-align: left;
+}
+.matrix .hl-line {
+  box-shadow: inset 0 0 0 100px var(--lit-line);
+}
+.matrix .hl-cell {
+  box-shadow: inset 0 0 0 100px var(--lit-cell);
+  outline: 3px solid var(--lit-edge);
+  outline-offset: -3px;
+  font-weight: bold;
+}
+.matrix-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--faint);
+  font-size: 12px;
+}
+.matrix-key span {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+/* ---- maps */
+
+.map {
+  height: 460px;
+  border: 1px solid var(--line);
+}
+/* the streets are quieter than the pins, and dark when the page is */
+.map .leaflet-tile-pane {
+  filter: saturate(0.55) contrast(0.92) brightness(1.02);
+}
+:root[data-theme="dark"] .map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) saturate(0.5) brightness(0.9) contrast(0.9);
+}
+.pin {
+  background: none;
+  border: 0;
+}
+.pin-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid #fff;
+  border-radius: 50% 50% 50% 0; /* the shape of a pin */
+  background: var(--game);
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+  transform: rotate(-45deg);
+}
+.pin-dot b {
+  transform: rotate(45deg);
+}
+
+/* ---- popups */
+
+html.popup-open {
+  overflow: hidden;
+}
+.popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: var(--behind-popup);
+}
+.popup {
+  /* a list of names is this narrow, and one with more columns gets more room */
+  width: max-content;
+  min-width: min(520px, 92vw);
+  max-width: min(800px, 92vw);
+  max-height: 76vh;
+  margin: 8vh auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  border-radius: var(--corner);
+  background: var(--card);
+}
+.popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.popup-head h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.popup-close {
+  padding: 2px 10px;
+  font-size: 16px;
+}
+
+/* ---- phones: the menu is a bar that stays at the top and scrolls sideways */
+
+@media (max-width: 640px) {
+  body,
+  body.no-menu {
+    padding: 10px;
+  }
+  h1 {
+    font-size: 23px;
+  }
+  h3 {
+    margin: 10px 0;
+    font-size: 18px;
+  }
+  h3 small,
+  h4 {
+    font-size: 16px;
+  }
+  .section-head {
+    margin-top: 20px;
+    font-size: 19px;
+  }
+  .card {
+    margin: 12px 0;
+    padding: 10px;
+    scroll-margin-top: 46px;
+  }
+
+  #toolbar {
+    position: static;
+  }
+  #menu-button,
+  .menu-viewing,
+  .menu-head {
+    display: none;
+  }
+  #menu,
+  body.no-menu #menu {
+    position: sticky;
+    top: 0;
+    z-index: 29;
+    display: flex;
+    gap: 2px;
+    width: auto;
+    margin: 8px -10px;
+    padding: 4px 10px;
+    border-width: 0 0 1px;
+    background: var(--page);
+    scrollbar-width: none;
+  }
+  .menu-link {
+    flex: none;
+    margin: 0;
+    padding: 7px 8px;
+    font-size: 13px;
+  }
+
+  .view-row {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .view-label {
+    flex-basis: 100%;
+  }
+  .view-choices a {
+    padding: 7px 10px;
+  }
+
+  .tiles {
+    gap: 6px;
+  }
+  .tiles:not(.wrapped),
+  .tally {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* a last tile on its own takes the whole row */
+  .tiles:not(.wrapped) > :last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
+  .tile {
+    padding: 5px 7px;
+  }
+  .tile span {
+    font-size: 10px;
+  }
+  .tile b {
+    font-size: 13px;
+  }
+
+  table {
+    font-size: 12px;
+  }
+  th,
+  td {
+    padding: 3px 6px;
+  }
+  .dot {
+    r: 2px;
+  }
+  .map {
+    height: 360px;
+  }
+  .popup-close {
+    padding: 8px 14px;
+  }
+}
+/* iphones zoom into anything smaller than this when it's tapped */
+@media (pointer: coarse) {
+  select,
+  input[type="search"] {
+    font-size: 16px;
+  }
+}

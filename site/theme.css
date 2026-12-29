@@ -2,7 +2,7 @@
    a change here shows up everywhere.
 
    To recolor a game's pages, change its one --game color. The background, cards, lines, table headings, links and
-   buttons are all mixed from it, for light and dark. */
+   buttons are all mixed from it, for light and dark. White words go on it, so pick a dark one. */
 
 :root {
   --game: #1e40af; /* Ultimate, and any game without a color of its own */
@@ -20,8 +20,8 @@
   --font: Arial, Helvetica, sans-serif;
   --text-size: 14px;
   --corner: 2px; /* 0 is square, 8px is round */
-  --page-width: 1300px;
-  --menu-width: 160px;
+  --page-width: 1308px;
+  --menu-width: 150px;
 
   /* ---- light colors. the percent is how much of the game's color goes in */
   --accent: var(--game); /* links, picked buttons, bars */
@@ -55,11 +55,11 @@
 
   /* ---- bars, by what they count */
   --bar: var(--accent);
-  --bar-events: #6aada4;
-  --bar-wins: #4f9a48;
+  --bar-events: #72b7b2;
+  --bar-newcomers: #9467bd;
+  --bar-wins: #54a24b;
   --bar-games: #4c78a8;
-  --bar-rate: #d8b21f;
-  --bar-back: transparent;
+  --bar-rate: #eeca3b;
 
   /* ---- everything else */
   --play: #e8830c;
@@ -97,3 +97,73 @@
   --chart-top: #ff6b7d;
   --bar-games: #7ea6d4;
 }
+
+/* ---- what the new design has different. design.js picks the design, and classic doesn't use anything below */
+:root[data-design="new"] {
+  --font: Archivo, Arial, Helvetica, sans-serif;
+  --page-width: 1284px;
+  --menu-width: 176px;
+
+  --band: var(--game); /* across the top */
+  --page: #fff;
+  --card: #fff;
+  --line: color-mix(in srgb, var(--game) 18%, #dcdee2);
+  --head: color-mix(in srgb, var(--game) 7%, #fff); /* the boxes behind the options and the next event */
+  --head-hover: color-mix(in srgb, var(--game) 14%, #fff);
+  --text: #16181d;
+  --faint: #5b616b;
+
+  /* entrants over time: one color each for a line, its words and its box */
+  --chart-1: var(--accent);
+  --chart-2: #d6418a;
+  --chart-average: #b45309;
+  --chart-trend: #a21caf;
+  --chart-year: #0f766e;
+  --chart-top: #dc2626;
+  --play: var(--game);
+  --on-play: #fff;
+
+  /* every bar is the page's color */
+  --bar-events: var(--accent);
+  --bar-newcomers: var(--accent);
+  --bar-wins: var(--accent);
+  --bar-games: var(--accent);
+  --bar-rate: var(--accent);
+}
+:root[data-design="new"][data-theme="dark"] {
+  --band: color-mix(in srgb, var(--game) 55%, #0b0c0e);
+  --page: color-mix(in srgb, var(--accent) 5%, #101215);
+  --card: var(--page);
+  --line: color-mix(in srgb, var(--accent) 16%, #2c3037);
+  --head: color-mix(in srgb, var(--accent) 11%, #14161a);
+  --head-hover: color-mix(in srgb, var(--accent) 20%, #14161a);
+  --text: #eceef1;
+  --faint: #a3a9b3;
+
+  --chart-2: #f08fc0;
+  --chart-average: #fbbf24;
+  --chart-trend: #e599f7;
+  --chart-year: #2dd4bf;
+  --chart-top: #f87171;
+}
+
+/* a game close to one of those line colors swaps that one */
+:root[data-design="new"]:is([data-game="Melee"], [data-game="Rivals of Aether II"]) { --chart-trend: #1d4ed8; }
+:root[data-design="new"]:is([data-game="Smash 64"], [data-game="Rivals of Aether"]) { --chart-average: #1d4ed8; }
+:root[data-design="new"]:is([data-game="Smash 64"], [data-game="Rivals of Aether II"]) { --chart-top: #15803d; }
+:root[data-design="new"][data-game="P+/PM"] { --chart-year: #1d4ed8; }
+:root[data-design="new"][data-game="Rivals of Aether II"] { --chart-2: #64748b; }
+:root[data-design="new"][data-theme="dark"]:is([data-game="Melee"], [data-game="Rivals of Aether II"]) { --chart-trend: #60a5fa; }
+:root[data-design="new"][data-theme="dark"]:is([data-game="Smash 64"], [data-game="Rivals of Aether"]) { --chart-average: #60a5fa; }
+:root[data-design="new"][data-theme="dark"]:is([data-game="Smash 64"], [data-game="Rivals of Aether II"]) { --chart-top: #4ade80; }
+:root[data-design="new"][data-theme="dark"][data-game="P+/PM"] { --chart-year: #60a5fa; }
+
+/* a panel and a highlight for each Wrapped year. 2026 is year-2, and they go around again after 8 */
+.year-0 { --panel: #8a2a22; --on-panel: #ffc4a8; }
+.year-1 { --panel: #6e2254; --on-panel: #ffb8de; }
+.year-2 { --panel: #00565b; --on-panel: #8df0e0; }
+.year-3 { --panel: #2c561f; --on-panel: #cdf08a; }
+.year-4 { --panel: #2c3a8f; --on-panel: #a9d8ff; }
+.year-5 { --panel: #8a3d0a; --on-panel: #ffd3a6; }
+.year-6 { --panel: #4b2e83; --on-panel: #d5c2ff; }
+.year-7 { --panel: #0b4c78; --on-panel: #ffb9a3; }

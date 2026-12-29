@@ -42,6 +42,10 @@ class View:
         """The rows of a table that are from this view's brackets."""
         return table[table.bracket.isin(self.brackets.bracket)]
 
+    def during(self, year):
+        """The same picks, with only one year's events."""
+        return View(self.t, self.page, self.pick, self.events[self.events.date.str[:4] == year])
+
     def has_both(self, column):
         """Whether this view has both kinds, like has_both("online") for online and offline events."""
         return self.events[column].nunique() > 1
@@ -60,13 +64,13 @@ class View:
 
 
 def split_by_place(events):
-    """Offline, online and both. Events that were all one kind are only Both."""
+    """Both, offline and online. Events that were all one kind are only Both."""
     if events.online.nunique() < 2:
         return {"Both": events}
     return {
+        "Both": events,
         "Offline": events[~events.online],
         "Online": events[events.online],
-        "Both": events,
     }
 
 
@@ -88,8 +92,8 @@ def views(page):
                 yield {"Game": game, "Where": where, "Weeks": weeks}, events
 
 
-def turned_on(card):
-    return option("sections", card, True)
+def left_out(card):
+    return card in option("cards", "leave_out", [])
 
 
 def page_sheets(t, page):
@@ -100,7 +104,7 @@ def page_sheets(t, page):
         view_list.append({**pick, "Events": len(events)})
         view = View(t, page, pick, events)
         for name, card in CARDS.items():
-            table = card(view) if turned_on(name) else None
+            table = None if left_out(name) else card(view)
             if table is not None and len(table):
                 card_tables.setdefault(name, []).append(table.assign(**pick))
 
@@ -108,7 +112,7 @@ def page_sheets(t, page):
     for name, its_views in card_tables.items():
         sheets[name] = pd.concat(its_views)
     for name, card in PAGE_CARDS.items():
-        table = card(t, page["events"]) if turned_on(name) else None
+        table = None if left_out(name) else card(t, page["events"])
         if table is not None and len(table):
             sheets[name] = table
     return sheets
@@ -142,6 +146,7 @@ def site_settings():
         "Rows": option("cards", "rows", 15),
         "Matrix characters": option("cards", "matrix_characters", 20),
         "Win rate games": option("cards", "win_rate_games", 20),
+        "Time zone": option("site", "time_zone", "America/New_York"),
         "Compare series": option("pages", "compare_series", True),
     }
     return pd.DataFrame([settings])

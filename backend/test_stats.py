@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 
 import find
 import pandas as pd
+import preview
 import settings
 import stats
 from cards import CARDS, PAGE_CARDS
@@ -26,7 +27,7 @@ from cards.characters import characters, characters_by_year, likely_range
 from cards.doubles import doubles, doubles_by_partner
 from cards.lists import character_games, event_players, next_event
 from cards.maps import usual_venues
-from cards.sets import most_head_to_heads, notable_upsets
+from cards.sets import head_to_head_sets, most_head_to_heads, notable_upsets
 from cards.visits import (
     events_attended,
     most_events,
@@ -36,11 +37,19 @@ from cards.visits import (
     visits_by_year,
 )
 from cards.winners import consistency, first_wins
+from cards.wrapped import wrapped
 from pages import make_pages
 from ratings import pregame_chances
 from series import number_events, number_in_name
-from stats import View, site_settings, turned_on
-from tables import add_chances, doubles_sets, doubles_teams, read_upcoming
+from stats import View, left_out, site_settings
+from tables import (
+    add_chances,
+    doubles_sets,
+    doubles_teams,
+    read_upcoming,
+    real_singles,
+    who_came,
+)
 
 
 class AddedSectionsTest(unittest.TestCase):
@@ -313,6 +322,12 @@ class AddedSectionsTest(unittest.TestCase):
         self.assertEqual(result["Games won"].tolist(), ["4–4", "2–0"])
         self.assertEqual(result["Last met"].tolist(), ["2024-03-01", "2024-01-01"])
 
+        self.view.brackets = self.view.brackets.assign(name="Den", link="den")
+        sets = head_to_head_sets(self.view)
+        self.assertEqual(sets._pair.tolist().count(result._pair[0]), 3)
+        self.assertEqual(sets.Date.iloc[0], "2024-03-01")
+        self.assertEqual((sets.Winner.iloc[0], sets.Score.iloc[0]), ("A", "2–1"))
+
     def make_events(self):
         return pd.DataFrame(
             {
@@ -343,10 +358,10 @@ class AddedSectionsTest(unittest.TestCase):
             pages = make_pages(self.make_events())
         self.assertEqual([p["kind"] for p in pages], ["series", "series", "misc"])
 
-    def test_turned_on_reads_config_sections(self):
-        with mock.patch.dict(stats.CONFIG, {"sections": {"Characters": False}}):
-            self.assertFalse(turned_on("Characters"))
-            self.assertTrue(turned_on("Numbers"))
+    def test_config_can_leave_a_card_out(self):
+        with mock.patch.dict(stats.CONFIG, {"cards": {"leave_out": ["Characters"]}}):
+            self.assertTrue(left_out("Characters"))
+            self.assertFalse(left_out("Numbers"))
 
     def test_site_settings_reads_matrix_and_compare_choices(self):
         choices = {"cards": {"matrix_characters": 12}, "pages": {"compare_series": False}}
@@ -386,6 +401,109 @@ class OneSeriesTest(unittest.TestCase):
     def test_names_in_other_alphabets_get_their_own_folders(self):
         self.follow(["スマバ"])
         self.assertEqual(settings.DATA.parent.name, "スマバ")
+
+
+class WrappedTest(unittest.TestCase):
+    """A made-up series: Ann and Bo play every set, Cy turns up in the last event of each year."""
+
+    def view(self, events_in, sets_each=13, picks_each=26, kind="series"):
+        """events_in is how many events each year has, like {"2024": 8}. picks_each is how many characters get
+        picked at an event, two to a game."""
+        events, placings, sets, games = [], [], [], []
+        for year, count in events_in.items():
+            for n in range(count):
+                name = f"{year}-{n + 1}"
+                last = n == count - 1
+                events.append((name, f"Den {name}", name, f"{year}-{n + 1:02}-05", 20 + n, "a" if n % 4 else "b"))
+                people = ["a", "b", f"new-{year}"] if last else ["a", "b"]
+                placings += [(name, person, place) for place, person in enumerate(people, 1)]
+                sets += [(name, "a", "b") if n % 2 else (name, "b", "a")] * sets_each
+                games += [(name, ["Fox", "Marth"][pick % 2]) for pick in range(picks_each)]
+                games += [(name, "Random")] * 50
+        events = pd.DataFrame(events, columns=["event", "name", "link", "date", "players", "winner"])
+        events = events.assign(main=events.event, series="Den").set_index("event")
+        placings = pd.DataFrame(placings, columns=["bracket", "person", "place"])
+        names = {"a": "Ann", "b": "Bo", **{f"new-{year}": f"Cy {year}" for year in events_in}}
+        t = SimpleNamespace(
+            icons={},
+            people=pd.DataFrame({"name": names, "link": None}),
+            attendance=placings.rename(columns={"bracket": "event"}),
+            brackets=pd.DataFrame({"bracket": events.index, "event": events.index}),
+            placings=placings,
+            sets=pd.DataFrame(sets, columns=["bracket", "winner_person", "loser_person"]).assign(dq=False),
+            games=pd.DataFrame(games, columns=["bracket", "character"]),
+            teams=pd.DataFrame(columns=["bracket"]),
+            team_sets=pd.DataFrame(columns=["bracket"]),
+        )
+        return View(t, {"kind": kind}, {"Game": "Ultimate"}, events)
+
+    def winners(self, table, award):
+        rows = table[table.Award == award]
+        return rows[rows.Amount == rows.Amount.max()]
+
+    def test_a_year_needs_8_events_and_100_sets(self):
+        self.assertIsNone(wrapped(self.view({"2024": 7}, sets_each=20)))
+        self.assertIsNone(wrapped(self.view({"2024": 9}, sets_each=11)))  # 99 sets
+        self.assertEqual(wrapped(self.view({"2024": 8})).Sets.iloc[0], 104)
+        self.assertEqual(wrapped(self.view({"2024": 10}, sets_each=10)).Sets.iloc[0], 100)
+        # a quiet year doesn't take the others with it
+        years = wrapped(self.view({"2023": 8, "2024": 3, "2025": 8})).Year
+        self.assertEqual(years.unique().tolist(), [2025, 2023])
+
+    def test_disqualifications_are_not_sets(self):
+        view = self.view({"2024": 8})
+        view.t.sets.loc[:4, "dq"] = True  # 99 left
+        self.assertIsNone(wrapped(View(view.t, view.page, view.pick, view.events)))
+
+    def test_the_one_offs_page_has_none(self):
+        self.assertIsNone(wrapped(self.view({"2024": 8}, kind="misc")))
+
+    def test_awards_only_count_their_own_year(self):
+        table = wrapped(self.view({"2023": 9, "2024": 8}))
+        year = table[table.Year == 2024]
+        wins = self.winners(year, "Most Wins")
+        self.assertEqual((wins.Name.tolist(), wins.Amount.tolist()), (["Ann"], [6]))
+        streak = self.winners(year, "Longest win streak")
+        # events 2 to 4, and again 6 to 8
+        self.assertEqual((streak.Name.tolist(), streak.Amount.tolist()), (["Ann", "Ann"], [3, 3]))
+        event = self.winners(year, "Biggest event")
+        self.assertEqual((event.Name.tolist(), event.Date.tolist()), (["Den 2024-8"], ["2024-08-05"]))
+        self.assertEqual(year.Players.iloc[0], 3)
+        self.assertEqual((year.Average.iloc[0], year["Average before"].iloc[0]), (24, 24))
+
+    def test_ties_all_win(self):
+        table = wrapped(self.view({"2024": 8}))
+        most = self.winners(table, "Most events")
+        self.assertEqual(most.Name.tolist(), ["Ann", "Bo"])
+        pair = self.winners(table, "Most Played H2H").iloc[0]
+        self.assertEqual((pair.Record, pair.Amount), ("52–52", 104))
+
+    def test_a_pair_has_whoever_is_ahead_first(self):
+        view = self.view({"2024": 9}, sets_each=12)  # bo wins the 1st, 3rd, 5th, 7th and 9th
+        pair = self.winners(wrapped(view), "Most Played H2H").iloc[0]
+        self.assertEqual((pair.Name, pair.Record, pair.Opponent), ("Bo", "60–48", "Ann"))
+
+    def test_top_ten_keeps_everyone_level_with_the_last(self):
+        view = self.view({"2024": 12}, sets_each=10)
+        view.events["players"] = [30] * 9 + [20] * 3
+        events = wrapped(view)
+        self.assertEqual(len(events[events.Award == "Biggest event"]), 12)
+
+    def test_the_first_year_has_no_newcomers(self):
+        table = wrapped(self.view({"2023": 8, "2024": 8}))
+        first = table[table.Year == 2023]
+        self.assertNotIn("Best newcomer", first.Award.tolist())
+        self.assertEqual(first["First-timers"].iloc[0], 0)
+        self.assertTrue(pd.isna(first["Average before"].iloc[0]))
+        second = table[table.Year == 2024]
+        self.assertEqual(self.winners(second, "Best newcomer").Name.tolist(), ["Cy 2024"])
+        self.assertEqual(second["First-timers"].iloc[0], 1)
+
+    def test_top_character_needs_100_games_and_leaves_out_random(self):
+        table = wrapped(self.view({"2024": 8}, picks_each=24))  # 96 games
+        self.assertNotIn("Top character", table.Award.tolist())
+        table = wrapped(self.view({"2024": 10}, picks_each=20))  # exactly 100
+        self.assertEqual(self.winners(table, "Top character").Name.tolist(), ["Fox", "Marth"])
 
 
 class DetailSheetsTest(unittest.TestCase):
@@ -577,26 +695,42 @@ class RatingsTest(unittest.TestCase):
         self.assertEqual(result.chance[3], 0.5)
         self.assertEqual(result.winner_before[3], 0)
 
-    def test_only_normal_singles_gets_a_chance(self):
+    def test_side_brackets_and_odd_rules_do_not_count(self):
         brackets = pd.DataFrame(
             [
                 (1, "Ultimate Singles", True, True),
                 (2, "Squad Strike", True, False),
                 (3, "Redemption", False, False),
+                (4, "Melee", True, False),
             ],
             columns=["bracket", "bracket_name", "main", "called_singles"],
-        ).assign(game="Ultimate", date="2024-01-01")
+        )
+        self.assertEqual(real_singles(brackets).tolist(), [1, 4])
+
+    def test_someone_who_was_only_dqed_did_not_come(self):
+        # 1 and 2 are one evening. a got DQed in singles but played in doubles, b only got DQed, c got DQed into a top
+        # 8, and d has no sets saved
+        brackets = pd.DataFrame({"bracket": [1, 2], "event": ["x", "y"], "date": "2024-01-01"})
+        signed_up = pd.DataFrame({"event": ["x", "x", "x", "x", "y"], "person": list("abcda")})
+        dqed = pd.DataFrame({"bracket": 1, "winner_person": list("eee"), "loser_person": list("abc"), "dq": True})
+        doubles = pd.DataFrame({"bracket": [2], "winner_team": [("a", "e")], "loser_team": [("f", "g")], "dq": False})
+        placings = pd.DataFrame({"bracket": 1, "person": list("abcd"), "place": [9, 9, 7, 9]})
+        came = who_came(signed_up, dqed, doubles, placings, brackets)
+        self.assertEqual(came.person.tolist(), ["a", "c", "d", "a"])
+
+    def test_a_dq_has_no_chance(self):
+        brackets = pd.DataFrame({"bracket": [1], "game": "Ultimate", "date": "2024-01-01"})
         sets = pd.DataFrame(
             {
-                "bracket": [1, 1, 2, 3],
-                "set": [10, 11, 12, 13],
+                "bracket": 1,
+                "set": [10, 11],
                 "winner_person": "a",
                 "loser_person": "b",
-                "dq": [False, True, False, False],
+                "dq": [False, True],
             }
         )
         rated = add_chances(sets, brackets).chance.notna()
-        self.assertEqual(rated.tolist(), [True, False, False, False])
+        self.assertEqual(rated.tolist(), [True, False])
 
     def test_notable_upsets_need_history_and_a_long_shot(self):
         view = object.__new__(View)
@@ -694,27 +828,37 @@ class SheetNamesTest(unittest.TestCase):
     """The site asks for sheets and settings by name. a name spelled differently on either
     side would quietly turn a feature off, so these check the two sides agree."""
 
-    def app_js(self):
-        site = Path(__file__).parent.parent / "site" / "app.js"
-        return site.read_text(encoding="utf-8")
+    def setUp(self):
+        site = Path(__file__).parent.parent / "site"
+        self.layout = (site / "layout.js").read_text(encoding="utf-8")
+        self.code = "\n".join(file.read_text(encoding="utf-8") for file in (site / "code").rglob("*.js"))
+        self.sheets = set(CARDS) | set(PAGE_CARDS)
 
-    def test_detail_sheets_match_what_the_site_asks_for(self):
-        asked = set(re.findall(r'detailRows\("([^"]+)"\)', self.app_js()))
-        read_directly = set(re.findall(r'book\["([^"]+)"\]', self.app_js()))
-        details = {"Event players", "Character games"}
-        self.assertLessEqual(asked, details)
-        self.assertLessEqual(details, asked | read_directly)
+    def asked_for(self, function):
+        """The names the site gives one of its functions, like "Every event" in rowsOf("Every event")."""
+        names = set(re.findall(rf'\b{function}\("([^"]+)"', self.code))
+        self.assertTrue(names)
+        return names
 
-    def test_sheets_the_site_reads_directly_are_made(self):
-        made = {"Pages", "Views", "Site settings"} | set(CARDS) | set(PAGE_CARDS)
-        asked = set(re.findall(r'book\["([^"]+)"\]', self.app_js()))
-        self.assertTrue(asked)
-        self.assertLessEqual(asked, made)
+    def test_the_site_only_asks_for_sheets_that_are_made(self):
+        names = self.asked_for("rowsOf") | self.asked_for("detailRows") | self.asked_for("wholeSheet")
+        self.assertLessEqual(names, self.sheets | {"Views"})
+
+    def test_every_sheet_has_a_place_on_the_site(self):
+        sections = self.layout.split("export const CARD_TITLES")[0]
+        lines = [line.split("//")[0] for line in sections.splitlines()]
+        names = re.findall(r'"([^"]+)"(:?)', "\n".join(lines))
+        cards = {name for name, is_section in names if not is_section}
+        # the ones that are cut from another card's sheet
+        special = self.code.split("SPECIAL_ROWS = {")[1].split("\n};")[0]
+        made_there = set(re.findall(r'^  "?([^":]+)"?: \(\) =>', special, re.MULTILINE))
+        self.assertLessEqual(cards, self.sheets | made_there)
+        behind_clicks = {"Event players", "Character games", "Head-to-head sets"}
+        under_the_view_buttons = {"Numbers"}
+        self.assertEqual(self.sheets - cards, behind_clicks | under_the_view_buttons)
 
     def test_settings_the_site_asks_for_are_made(self):
-        asked = set(re.findall(r'setting\("([^"]+)"', self.app_js()))
-        self.assertTrue(asked)
-        self.assertLessEqual(asked, set(site_settings().columns))
+        self.assertLessEqual(self.asked_for("setting"), set(site_settings().columns))
 
 
 class SearchWindowsTest(unittest.TestCase):
@@ -746,6 +890,58 @@ class SearchWindowsTest(unittest.TestCase):
             find.startgg.search_tournaments({"name": "The Den"}, "upcoming")
         self.assertEqual(len(calls), 1)
         self.assertTrue(calls[0]["upcoming"])
+
+
+class LinkPreviewTest(unittest.TestCase):
+    def save(self, address, picture=None):
+        """The start of index.html after two updates in a row."""
+        with tempfile.TemporaryDirectory() as folder:
+            site = Path(folder)
+            index = site / "index.html"
+            index.write_text("<!-- link preview, old -->\n<title>Old</title>\n<!-- /link preview -->\n<body>", "utf-8")
+            if picture:
+                (site / "preview.png").write_bytes(picture)
+            rows = [["Tournaments", 1903], ["Unique players", 4000], ["Sets played", 98765], ["Running since", "2017"]]
+            totals = pd.DataFrame(rows)
+            with (
+                mock.patch.multiple(preview, SITE=site, SITE_NAME='Tom & "Jo"', BROWSERS=[]),
+                mock.patch.object(preview, "page_numbers", return_value=totals),
+                mock.patch.dict(settings.CONFIG, {"site": {"address": address, "description": "Results."}}),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                preview.save(SimpleNamespace(events=None))
+                preview.save(SimpleNamespace(events=None))
+            return index.read_text("utf-8")
+
+    def test_without_an_address_there_are_words_and_no_picture(self):
+        html = self.save("", b"png")
+        self.assertIn('content="Results. 1,903 tournaments, 4,000 players and 98,765 sets since 2017."', html)
+        self.assertEqual(html.count("<title>Tom &amp; &quot;Jo&quot;</title>"), 1)
+        self.assertNotIn("Old", html)
+        self.assertNotIn("og:image", html)
+        self.assertTrue(html.endswith("<body>"))
+
+    def test_the_picture_has_a_full_address_that_changes_with_it(self):
+        one = self.save("https://my-series.test/", b"one")
+        two = self.save("https://my-series.test/", b"two")
+        self.assertIn('"og:image" content="https://my-series.test/preview.png?v=', one)
+        self.assertNotEqual(one, two)
+
+    def test_view_keeps_the_tags_when_it_copies_a_new_page_in(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(preview, "SITE", Path(folder)):
+            index = Path(folder, "index.html")
+            self.assertIsNone(preview.saved_tags())
+            index.write_text("<!-- link preview, a -->\n    <title>Mine</title>\n    <!-- /link preview -->\n<old>", "utf-8")
+            tags = preview.saved_tags()
+            index.write_text("<!-- link preview, b -->\n<title>Theirs</title>\n<!-- /link preview -->\n<new>", "utf-8")
+            preview.put_tags(tags)
+            html = index.read_text("utf-8")
+        self.assertIn("<title>Mine</title>", html)
+        self.assertNotIn("Theirs", html)
+        self.assertTrue(html.endswith("<new>"))
+
+    def test_no_browser_and_no_picture_leaves_the_picture_out(self):
+        self.assertNotIn("og:image", self.save("https://my-series.test"))
 
 
 class TokenPromptTest(unittest.TestCase):

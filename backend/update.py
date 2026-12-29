@@ -8,6 +8,7 @@ import subprocess
 import sys
 from datetime import datetime
 
+import preview
 import scrape
 import stats
 import tables
@@ -24,10 +25,11 @@ def update(scrape_args):
     workbook.save(data)
     stats.main(data)
     print(f"Update finished {datetime.now():%Y-%m-%d %H:%M}")
+    return data
 
 
 if __name__ == "__main__":
-    update([])
+    preview.save(update([]))
     command = option("deploy", "command", "")
     if "--deploy" in sys.argv and command:
         print(f"Deploying: {command}")

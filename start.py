@@ -62,6 +62,7 @@ def main():
     settings.follow_one_series(args.names, args.near, args.radius)
     try:
         # these copy the folders out of settings as they load, so they come after it's pointed at the series
+        import preview
         import serve
         import update
     except ModuleNotFoundError as error:
@@ -69,11 +70,17 @@ def main():
 
     if not args.view:
         ask_for_token()
-        update.update(["--fewer"] if args.fewer else [])
-        not_the_site = shutil.ignore_patterns("data", ".*", "*.test.mjs")
-        shutil.copytree(template, settings.SITE, ignore=not_the_site, dirs_exist_ok=True)
-    if not (settings.SITE / "index.html").exists():
+        data = update.update(["--fewer"] if args.fewer else [])
+    elif not (settings.SITE / "index.html").exists():
         raise SystemExit("There's nothing to show yet. Run this again without --view.")
+    # with --view too, so a change to the design shows without asking start.gg for anything
+    last_tags = preview.saved_tags()
+    not_the_site = shutil.ignore_patterns("data", ".*", "*.test.mjs", "preview.png")
+    shutil.copytree(template, settings.SITE, ignore=not_the_site, dirs_exist_ok=True)
+    if args.view:
+        preview.put_tags(last_tags or preview.tags(settings.option("site", "description", "")))
+    else:
+        preview.save(data)
 
     print(f"\nEvery result, in Excel:     {settings.TABLES_FILE}")
     print(f"The site's stats, in Excel: {settings.SITE_DATA}")

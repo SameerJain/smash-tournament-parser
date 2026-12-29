@@ -1,0 +1,542 @@
+/* The new design. app.js loads this over style.css, unless design.js says "classic". Its colors are in theme.css. */
+
+@font-face {
+  font-family: Archivo;
+  src: url(fonts/archivo.woff2) format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+/* a phone on its side doesn't blow the text up, and scrollbars and boxes follow dark mode */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+body,
+body.no-menu {
+  position: relative;
+  max-width: none;
+  padding: 0 0 24px;
+  font-variant-numeric: tabular-nums;
+}
+h1,
+h2,
+h3,
+h4,
+.next-name {
+  font-stretch: 80%;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+h3 {
+  margin: 0 0 8px;
+  font-size: 25px;
+  font-weight: 650;
+}
+h3 small {
+  font-size: 15px;
+  font-weight: 400;
+}
+h4 {
+  margin: 12px 0 4px;
+  font-size: 18px;
+  font-weight: 650;
+}
+a,
+.cell-pick {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* ---- the band at the top */
+
+header {
+  padding: 28px 0 20px;
+  background: var(--band);
+  color: #fff;
+}
+#project-name,
+#lede,
+.picker {
+  color: inherit;
+}
+h1 {
+  margin: 0 0 8px;
+  font-size: clamp(30px, 3.7vw, 50px);
+  font-weight: 700;
+  font-stretch: 75%;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+}
+#lede {
+  font-size: 16px;
+}
+header :is(a, #clips-button) {
+  color: #fff;
+}
+header select {
+  color: var(--text);
+}
+header :focus-visible {
+  outline-color: #fff;
+}
+
+/* ---- where the menu sits. it needs 1024px to go beside the cards, and anything narrower gets it as a bar */
+
+@media (min-width: 1024px) {
+  body,
+  body.no-menu {
+    display: grid;
+    grid-template-columns:
+      minmax(16px, 1fr) var(--menu-width) minmax(0, calc(var(--page-width) - var(--menu-width)))
+      minmax(16px, 1fr);
+    align-content: start;
+  }
+  body.no-menu {
+    --menu-width: 0px;
+  }
+  body > * {
+    grid-column: 3;
+    min-width: 0;
+  }
+  header {
+    display: grid;
+    grid-area: 1 / 1 / auto / -1;
+    grid-template-columns: subgrid;
+  }
+  header > * {
+    grid-column: 2 / 4;
+  }
+  #toolbar,
+  #menu {
+    grid-area: 2 / 2 / span 3 / auto;
+    align-self: start;
+    position: sticky;
+    left: auto;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  #toolbar {
+    top: 16px;
+    margin-top: 12px;
+  }
+  #menu {
+    top: 60px;
+    max-height: calc(100vh - 76px);
+    margin: 56px 24px 24px 0;
+    scrollbar-color: var(--line) transparent;
+  }
+  body.no-menu #toolbar {
+    position: fixed;
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+  }
+}
+
+@media (max-width: 1023.98px) {
+  body,
+  body.no-menu {
+    --edge: 28px;
+    padding: 0 var(--edge) 24px;
+  }
+  header {
+    margin: 0 calc(-1 * var(--edge)) 12px;
+    padding: 28px var(--edge) 20px;
+  }
+  /* the dark button sits in the band's corner, and the title runs around it */
+  header::before {
+    content: "";
+    float: right;
+    width: 60px;
+    height: 34px;
+  }
+  #toolbar {
+    position: absolute;
+    top: 14px;
+    right: var(--edge);
+    left: auto;
+  }
+  #toolbar button {
+    min-height: 40px;
+    border-color: #ffffff8c;
+    background: none;
+    color: #fff;
+  }
+  #menu-button,
+  .menu-viewing,
+  .menu-head {
+    display: none;
+  }
+  #menu,
+  body.no-menu #menu {
+    position: sticky;
+    top: 0;
+    z-index: 29;
+    display: flex;
+    gap: 4px;
+    width: auto;
+    margin: 0 calc(-1 * var(--edge)) 8px;
+    padding: 4px calc(var(--edge) - 8px);
+    border-width: 0 0 1px;
+    background: var(--page);
+    scrollbar-width: none;
+  }
+  .menu-link {
+    flex: none;
+    margin: 0;
+    padding: 11px 8px;
+    white-space: nowrap;
+  }
+  .card {
+    scroll-margin-top: 60px;
+  }
+}
+
+/* a moon to go dark and a sun to come back. the button keeps its words for a screen reader */
+#dark-button {
+  display: flex;
+  align-items: center;
+  font-size: 0;
+}
+#dark-button::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: currentcolor;
+  mask: var(--sign) center / contain no-repeat;
+  --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] #dark-button::before {
+  --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.5'/%3E%3Cpath d='M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1'/%3E%3C/svg%3E");
+}
+
+.menu-viewing small,
+.menu-head,
+.view-label,
+.next-facts dt {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.menu-head {
+  margin: 12px 0 2px;
+}
+.menu-link {
+  color: var(--text);
+  text-decoration: none;
+}
+.menu-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.menu-link[aria-current] {
+  color: var(--accent);
+}
+
+/* ---- cards */
+
+.section-head {
+  margin: 16px 0 0;
+  padding: 6px 0 0;
+  border: 0;
+  border-top: 4px solid var(--game);
+  font-size: 40px;
+  font-weight: 700;
+  font-stretch: 75%;
+}
+.card {
+  margin: 12px 0 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.note {
+  margin-bottom: 8px;
+}
+.together {
+  gap: 8px;
+}
+.coverage {
+  margin: 0;
+  padding: 8px 16px;
+  border: 0;
+  background: var(--head);
+}
+.tiles {
+  gap: 0 20px;
+}
+.tile {
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+.tile span {
+  color: var(--faint);
+  font-size: 13px;
+}
+.tile b {
+  font-size: 17px;
+  font-weight: 650;
+  font-stretch: 85%;
+}
+button.tile:hover {
+  background: none;
+}
+button.tile:hover b {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.card > .tiles .tile {
+  border-top-color: var(--text);
+}
+.card > .tiles b {
+  font-size: 42px;
+  font-stretch: 70%;
+  line-height: 1.1;
+}
+
+[data-card="View buttons"],
+[data-card="Next event"] {
+  padding: 16px 20px;
+  background: var(--head);
+}
+.view-choices {
+  gap: 4px;
+}
+.view-choices a {
+  border: 0;
+  color: var(--text);
+}
+.view-choices a:hover {
+  background: var(--head-hover);
+}
+.view-choices [aria-current] {
+  background: var(--game);
+  color: #fff;
+  font-weight: 600;
+}
+.next-event {
+  padding: 0;
+}
+.next-event h3 {
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.next-event h4 {
+  margin-top: 16px;
+}
+.next-go a {
+  background: var(--game);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* one year at a time on a panel of its own color, so it doesn't read as more of the all-time numbers */
+.year-panel {
+  --text: #fff;
+  --faint: #ffffffc2;
+  --line: #ffffff33;
+  --accent: var(--on-panel);
+  margin: 0 0 12px;
+  padding: 18px 24px 12px;
+  background: var(--panel);
+  color: var(--text);
+}
+:root[data-theme="dark"] .year-panel {
+  background: color-mix(in srgb, var(--panel) 72%, #000);
+}
+.year-panel :is(h3, h4) {
+  margin: 0;
+  color: var(--accent);
+  font-size: clamp(30px, 4vw, 44px);
+  font-weight: 700;
+  font-stretch: 70%;
+  line-height: 1;
+}
+.year-panel h3 small {
+  font-stretch: 100%;
+}
+.wrapped-year {
+  margin: 8px 0;
+}
+.wrapped {
+  grid-template-columns: repeat(auto-fit, minmax(min(max(320px, 34%), 100%), 1fr));
+  gap: 0 40px;
+}
+/* a year's winners read as a results list, what for on one side and who on the other */
+.wrapped .tile {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 16px;
+}
+.wrapped .tile span {
+  flex: none;
+}
+.wrapped .tile b {
+  text-align: right;
+}
+
+/* ---- tables and charts */
+
+th,
+td {
+  padding: 5px 12px 5px 0;
+  border-width: 0 0 1px;
+}
+th {
+  border-bottom-color: var(--text);
+  background: var(--card);
+  font-weight: 650;
+}
+tr:hover > td {
+  background-color: var(--head);
+}
+.matrix :is(th, td) {
+  border-width: 1px;
+}
+.matrix tr:hover > td:not(.good, .bad) {
+  background: none;
+}
+.toggles label {
+  color: var(--color);
+}
+/* every event is faint, so the lines over it read */
+.line .raw {
+  stroke-opacity: 0.35;
+}
+.line .raw ~ .dot {
+  fill-opacity: 0.55;
+}
+.line path:not(.raw),
+.trend,
+.year-trend {
+  stroke-width: 2;
+}
+.play {
+  padding: 5px 16px;
+}
+.bar i {
+  border-radius: 0;
+}
+.bars {
+  font-size: 13px;
+}
+.playbar {
+  font-size: 13px;
+}
+.tally dt {
+  color: var(--faint);
+  font-size: 13px;
+}
+.tally dd {
+  font-size: 26px;
+  font-weight: 650;
+  font-stretch: 75%;
+  line-height: 1.2;
+}
+
+/* ---- smaller screens */
+
+/* seven numbers across is too tight on a tablet or small laptop, so they go four and three */
+@media (min-width: 641px) and (max-width: 1279px) {
+  .card > .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 641px) {
+  [data-card="View buttons"] .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  body,
+  body.no-menu {
+    --edge: 14px;
+  }
+  header {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+  h1 {
+    font-size: clamp(26px, 8.4vw, 36px);
+  }
+  h3 {
+    font-size: 21px;
+  }
+  .section-head {
+    margin-top: 10px;
+    font-size: 31px;
+  }
+  .card {
+    margin: 8px 0 14px;
+  }
+  [data-card="View buttons"] {
+    padding: 10px;
+  }
+  [data-card="Next event"] {
+    padding: 14px;
+  }
+  .year-panel {
+    padding: 14px 14px 8px;
+  }
+  .tiles:not(.wrapped) {
+    gap: 0 12px;
+  }
+  .tile {
+    padding: 6px 0;
+  }
+  .tile span {
+    font-size: 12px;
+  }
+  .tile b {
+    font-size: 15px;
+  }
+  .card > .tiles b {
+    font-size: 32px;
+  }
+  .tally dd {
+    font-size: 22px;
+  }
+  th,
+  td {
+    padding: 4px 8px 4px 0;
+  }
+}
+
+/* a phone on its side has little height, so the band and the bar give most of it to the page */
+@media (max-height: 480px) and (max-width: 1023.98px) {
+  header {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+  h1 {
+    font-size: 26px;
+  }
+  .menu-link {
+    padding: 7px 8px;
+  }
+}
+
+/* room for a finger */
+@media (pointer: coarse) {
+  button:not(.cell-pick, .tile, .bar, #clips-button),
+  select {
+    min-height: 38px;
+  }
+  td:not(.matrix td) {
+    padding-block: 8px;
+  }
+}

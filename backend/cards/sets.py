@@ -39,13 +39,25 @@ def most_head_to_heads(v):
                 "b": b,
                 "Sets": sum(pair["sets"]),
                 "Last met": pair["last"],
+                "_pair": f"{a}|{b}",  # so the site can list the sets behind a number
             }
         )
     if not rows:
         return None
     table = v.with_names(v.with_names(pd.DataFrame(rows), "a", "Player"), "b", "Opponent")
     names = ["Player", "Player link", "Sets won", "Games won", "Opponent", "Opponent link"]
-    return table[[*names, "Sets", "Last met"]]
+    return table[[*names, "Sets", "Last met", "_pair"]]
+
+
+def head_to_head_sets(v):
+    """Every set between those pairs, newest first."""
+    pairs = most_head_to_heads(v)
+    if pairs is None:
+        return None
+    ids = zip(v.sets.winner_person, v.sets.loser_person)
+    sets = v.sets.assign(_pair=["|".join(str(person) for person in sorted(pair)) for pair in ids])
+    sets = sets[sets._pair.isin(pairs._pair)]
+    return set_table(v, sets).sort_values("Date", ascending=False, kind="stable")
 
 
 def set_records(v):
@@ -66,18 +78,18 @@ def set_records(v):
     return v.with_names(table.rename_axis("person").reset_index(), "person", "Player")
 
 
-UPSET_COLUMNS = ["Winner", "Winner link", "Winner seed", "Score", "Loser", "Loser link"]
-UPSET_COLUMNS += ["Loser seed", "Winner's chance %", "Upset factor", "Date", "Event", "Event link"]
+SET_COLUMNS = ["Winner", "Winner link", "Winner seed", "Score", "Loser", "Loser link"]
+SET_COLUMNS += ["Loser seed", "Winner's chance %", "Upset factor", "Date", "Event", "Event link", "_pair"]
 
 
-def upset_table(v, sets):
+def set_table(v, sets):
     """A list of sets with who won, who lost, and where it was."""
     sets = sets.assign(Score=set_scores(sets))
     sets = sets.merge(v.brackets[["bracket", "name", "link", "date"]], on="bracket")
     sets = v.with_names(sets, "winner_person", "Winner")
     sets = v.with_names(sets, "loser_person", "Loser")
     sets = event_columns(sets)
-    return sets[[column for column in UPSET_COLUMNS if column in sets]]
+    return sets[[column for column in SET_COLUMNS if column in sets]]
 
 
 def step_of(seed):
@@ -91,7 +103,7 @@ def upsets(v):
     factor = sets["Winner seed"].map(step_of) - sets["Loser seed"].map(step_of)
     sets = sets.assign(**{"Upset factor": factor})
     sets = sets[factor > 0].sort_values(["Upset factor", "Winner seed"], ascending=False)
-    return upset_table(v, sets.head(50))
+    return set_table(v, sets.head(50))
 
 
 def notable_upsets(v):
@@ -100,4 +112,4 @@ def notable_upsets(v):
     known_players = fewest_sets >= option("cards", "upset_fewest_sets", 10)
     long_shot = v.sets.chance < option("cards", "upset_under", 30) / 100
     sets = v.sets[known_players & long_shot].nsmallest(option("cards", "upsets", 10), "chance")
-    return upset_table(v, sets.assign(**{"Winner's chance %": (100 * sets.chance).round(1)}))
+    return set_table(v, sets.assign(**{"Winner's chance %": (100 * sets.chance).round(1)}))
