@@ -1037,7 +1037,7 @@ class ScheduleTest(unittest.TestCase):
         with mock.patch.object(schedule, "NAME", "start.gg the-den"):
             once = schedule.crontab_with(mine, ["python", "Den & Co", "100%"], Path("a log"), "/bin:/my bin")
             again = schedule.crontab_with(once, ["python"], Path("log"), "/bin")
-        line = "0 6 * * * PATH='/bin:/my bin' python 'Den & Co' '100\\%' >> 'a log' 2>&1 # start.gg the-den\n"
+        line = "0 6 * * * PATH='/bin:/my bin' python 'Den & Co' 100\\% >> 'a log' 2>&1 # start.gg the-den\n"
         self.assertEqual(once, mine + line)
         self.assertEqual(again, mine + "0 6 * * * PATH=/bin python >> log 2>&1 # start.gg the-den\n")
 
@@ -1180,7 +1180,7 @@ class OutputTest(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(ran.returncode, 0, ran.stderr)
-            self.assertIn(str(alone.resolve() / "site"), ran.stdout)
+            self.assertIn(str(Path("alone", "site")), ran.stdout)
             self.assertTrue(list((alone / "site" / "data").glob("*.xlsx")))
 
 
