@@ -8,6 +8,12 @@
 # what start.py makes, one folder for each series. its data/ has a locations.json too
 /my-series/
 
+# what start.py --output makes, each one a project of its own
+/output/
+
+# where a .sh script puts the packages it installs
+.venv/
+
 *.log
 __pycache__/
 .vercel

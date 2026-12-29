@@ -1,0 +1,130 @@
+"""Makes a series' site into a project of its own, in output/: the website, the code that updates it, and scripts to click.
+
+The folder needs nothing from here, so it can be moved, given to someone or put on GitHub. What start.gg sent stays out
+of it, since that ties accounts to where people live, and so does the token.
+"""
+
+import json
+import re
+import shutil
+
+from settings import ROOT, SITE, SITE_NAME
+
+FOLDER = ROOT / "output" / SITE.parent.name
+CODE = ["start.py", "backend", "config.toml", "people.toml", "requirements.txt", "GUIDE.md", ".gitignore", ".gitattributes"]
+NOT_CODE = shutil.ignore_patterns("__pycache__", ".*", "test_*")
+
+# what each script runs, for a double-click on Windows (.bat) and for a terminal on a Mac or Linux (.sh)
+SCRIPTS = {
+    "view": "--view",
+    "update": "--no-view",
+    "put-online": "--view --no-view --deploy",
+    "every-morning": "--no-view --daily",
+}
+
+BAT = """@echo off
+cd /d "%~dp0"
+python --version >nul 2>&1
+if errorlevel 1 (
+  echo Python isn't installed, or this can't find it. Get it at https://www.python.org/downloads/
+  echo Tick "Add python.exe to PATH" in its installer, then open this again.
+  pause
+  exit /b 1
+)
+python -m pip install -q -r requirements.txt
+python start.py {options}
+pause
+"""
+
+# a Mac or Linux can refuse to install packages for the whole computer, so they go in a folder here
+SH = """#!/bin/sh
+set -e
+cd "$(dirname "$0")"
+[ -d .venv ] || python3 -m venv .venv
+.venv/bin/python -m pip install -q -r requirements.txt
+.venv/bin/python start.py {options}
+"""
+
+README = """# {title}
+
+The website for {title}, with everything that updates it. Results are from start.gg.
+
+| Double-click (Mac and Linux: run the `.sh` one) | What it does |
+| --- | --- |
+| `view.bat` | shows the site on this computer |
+| `update.bat` | gets new results from start.gg |
+| `put-online.bat` | uploads the site, once `[deploy]` in `config.toml` says where |
+| `every-morning.bat` | updates now, then again at 6 each morning. To upload each time too, run `python start.py --deploy --daily` |
+
+They need [Python](https://www.python.org/downloads/) 3.11 or newer. The first update asks for a free start.gg token, and
+takes as long as the very first pull did, since what start.gg sent isn't in this folder.
+
+| To change | Open |
+| --- | --- |
+| New or classic design, your links and clips | `site/design.js` |
+| Which cards show, and their order | `site/layout.js` |
+| The words on the page | `site/words.js` |
+| Colors, fonts and sizes | `site/theme.css` |
+| The series' names, its games and what gets counted | `config.toml` |
+| One person who shows up as two | `people.toml` |
+
+`site/` is the whole website: plain HTML, CSS and JavaScript with no build step, so any static host can show it. Don't
+upload or share `data/` or `.env`. The first ties accounts to where people live, and the second is your token.
+`GUIDE.md` has more. Where it says `python start.py "Series name"`, leave the name off here.
+"""
+
+
+def set_option(text, section, name, value):
+    """config.toml's text with one choice changed and its notes left alone. A missing line or section gets added."""
+    line = f"{name} = {json.dumps(value, ensure_ascii=False)}"
+    header = re.search(rf"^\[{section}\].*$", text, re.MULTILINE)
+    if not header:
+        return f"{text.rstrip()}\n\n[{section}]\n{line}\n"
+    following = re.compile(r"^\[", re.MULTILINE).search(text, header.end())
+    end = following.start() if following else len(text)
+    old_line = re.compile(rf"^{name}\s*=\s*(\[[^\]]*\]|.*)", re.MULTILINE)
+    body, found = old_line.subn(lambda _: line, text[header.end() : end], count=1)
+    return text[: header.end()] + (body if found else f"\n{line}{body}") + text[end:]
+
+
+def settings_for_one(text, names, near, radius):
+    """config.toml's text for a folder that only follows this series, without the other series in it."""
+    text = re.sub(r"^(?:#[^\n]*\n)?\[\[areas\]\]\n.*?(?=^\[|\Z)", "", text, flags=re.MULTILINE | re.DOTALL)
+    # these two are a list of names each, up to the first empty line
+    text = re.sub(r"^(\[(?:series_names|about)\]\n)(?:.+\n)*", r"\1", text, flags=re.MULTILINE)
+    text = set_option(text, "site", "name", names[0])
+    text = set_option(text, "site", "description", f"Results, entrants and players from {names[0]}.")
+    for name, value in {"names": names, "near": near or "", "radius": radius}.items():
+        text = set_option(text, "one_series", name, value)
+    return set_option(text, "scraper", "add", [])
+
+
+def check():
+    """Stops before a long pull when the folder is there already, since someone may have changed what's in it."""
+    if FOLDER.exists():
+        raise SystemExit(f"{FOLDER} is there already. Use the scripts in it to update it, or rename it to get a new one.")
+
+
+def write(names, near, radius):
+    FOLDER.mkdir(parents=True)
+    # the code from the main folder, since the series' own can have old files left in it, and then what's only its own
+    shutil.copytree(ROOT / "site", FOLDER / "site", ignore=shutil.ignore_patterns("data", ".*", "*.test.mjs"))
+    shutil.copytree(SITE / "data", FOLDER / "site" / "data")
+    for name in ["index.html", "preview.png"]:
+        if (SITE / name).exists():
+            shutil.copyfile(SITE / name, FOLDER / "site" / name)
+    for name in CODE:
+        source = ROOT / name
+        if source.is_dir():
+            shutil.copytree(source, FOLDER / name, ignore=NOT_CODE)
+        else:
+            shutil.copyfile(source, FOLDER / name)
+    config = FOLDER / "config.toml"
+    config.write_text(settings_for_one(config.read_text(encoding="utf-8"), names, near, radius), encoding="utf-8")
+    (FOLDER / "README.md").write_text(README.format(title=SITE_NAME), encoding="utf-8")
+    for name, options in SCRIPTS.items():
+        (FOLDER / f"{name}.bat").write_text(BAT.format(options=options), encoding="utf-8", newline="\r\n")
+        script = FOLDER / f"{name}.sh"
+        script.write_text(SH.format(options=options), encoding="utf-8", newline="\n")
+        script.chmod(0o755)
+    print(f"The site's own project:     {FOLDER}")

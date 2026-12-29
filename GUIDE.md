@@ -68,6 +68,7 @@ On Windows, double-clicking `run-series.bat` in this folder does the same thing.
 | You just want to open the site again | `python start.py "The Den" --view` |
 | You want it online too, once step 5 is set up | `python start.py "The Den" --deploy` |
 | You want it to run by itself every morning | `python start.py "The Den" --daily` |
+| You want the site's code in a folder of its own | `python start.py "The Den" --output` |
 | You want the results without opening the site | `python start.py "The Den" --no-view` |
 
 For `--near`, right-click the venue on Google Maps to copy its latitude and longitude. If you already ran it without
@@ -112,10 +113,11 @@ folder:
 
 ```toml
 [deploy]
-command = "npx vercel deploy {site} --prod"
+command = "npx vercel deploy {site} --prod --yes --project my-series --create-if-missing"
 ```
 
-Then add `--deploy`. Do it once by hand first, so you're there for Vercel's questions:
+Change `my-series` to the name you want in the address, and make sure it isn't a project you already have, since this
+replaces what's there. Log in once with `npx vercel login`, then add `--deploy`:
 
 ```
 python start.py "Monday Night SmashBall" --deploy
@@ -142,7 +144,8 @@ Change the files in the main folder, since each run copies `site/` over the seri
   go on it, so pick a dark one.
 - **Another game:** the list starts out as Smash and Rivals of Aether. For anything else, put its number in `games`
   under `[scraper]` in `config.toml`.
-- **A tournament that shouldn't be there, or one that's missing:** put its start.gg link in `skip` or `add` there.
+- **A tournament that shouldn't be there, or one that's missing:** put its start.gg link in `skip`
+  under `[scraper]`, or in `add` under `[one_series]`.
 - **Time zone:** `time_zone` under `[site]`.
 - **Wrapped:** a recap of the year shows by itself from December 16 through January 10, once a year has 8 events and 100
   sets. To hide it, delete its line in `site/layout.js`.
@@ -160,10 +163,30 @@ python start.py "Monday Night SmashBall" --deploy --daily
 It says how to stop it, and what each run did is in `update.log` in the series' folder. On a Mac or Linux it prints the
 line to add to your crontab instead.
 
+## 8. Get the code as a project of its own
+
+```
+python start.py "Monday Night SmashBall" --view --output
+```
+
+That makes `output/monday-night-smashball/`: the website, the code that updates it, and scripts to double-click. It needs
+nothing from this folder, so you can move it, change it, put it on GitHub or give it to someone. `--view` uses the results
+you already have. Leave it off to get new ones first.
+
+- `view.bat` shows the site, `update.bat` gets new results, `put-online.bat` uploads it, and `every-morning.bat` keeps it
+  updated. On a Mac or Linux, use the `.sh` ones.
+- `config.toml` is already set to your series, under `[one_series]`, so `python start.py` needs no name there.
+- `put-online` needs a command under `[deploy]` first, from step 5.
+- Its first update asks for your token and takes as long as the first pull did. To skip the wait, copy the `data` folder
+  from `my-series/monday-night-smashball/` into it. Don't give that folder to anyone else or put it online.
+- From then on, change the files in that folder and not in this one. Running `--output` again stops if it's there already,
+  so it can't write over your changes.
+
 ## If it doesn't work
 
 - **`python` isn't recognized**: install Python again with **Add python.exe to PATH** ticked, and open a new terminal.
 - **It says something is missing**: run the `pip install` line from step 1.
+- **No token yet, and nobody's there to type one**: a scheduled run can't ask for it. Run the same command in a terminal once.
 - **start.gg didn't take the token**: delete `.env`, make a new token and run it again.
 - **No tournaments**: copy the name from a tournament's page on start.gg, leave the number off, and check its game is in `games`.
 - **Tournaments that aren't yours**: look at the Tournaments sheet to see which, then use `--near` or `skip`.
@@ -215,7 +238,7 @@ The games pulled in are `[scraper] games`; the numbers for the common ones are w
 
 A series needs `series_min` (2) tournaments for a page of its own. Smaller ones land together on the
 Misc. events page, and the Compare series page holds the series with their own pages. To have nothing
-but your series, set `pages combined = false` and delete the other areas, and keep `series_min` at 2.
+but one series, put its name in `names` under `[one_series]` instead, and the areas aren't used.
 
 ## 3. Fix the names it gets wrong
 
@@ -282,8 +305,10 @@ examples, for the command line tools of each host:
 
 ```toml
 [deploy]
-command = "npx vercel deploy {site} --prod"        # Vercel
-command = "npx netlify deploy --dir={site} --prod"  # Netlify
+# Vercel. my-series is the project it replaces
+command = "npx vercel deploy {site} --prod --yes --project my-series --create-if-missing"
+# Netlify
+command = "npx netlify deploy --dir={site} --prod"
 ```
 
 Whichever you use, run `update.py` on a schedule so the pages stay fresh. On Windows, this runs it

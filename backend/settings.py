@@ -32,14 +32,25 @@ AREAS = CONFIG.get("areas", [])
 TABLES_FILE = DATA / f"{slugify(SITE_NAME)}.xlsx"
 
 
-def follow_one_series(names, near=None, radius="25mi"):
-    """Points everything at one series, in a folder of its own, in place of the tournaments in config.toml.
+def follow_one_series(names, near="", radius="25mi"):
+    """Follows only this series, in place of the areas and series names in config.toml.
 
     names is what the series is called, and then any others it has gone by. This has to run before the other files are
-    imported, since they copy these as they load.
+    imported, since they copy these as they load. So does use_folder_of.
     """
-    global DATA, EVENTS, SITE, SITE_DATA, SITE_NAME, AREAS, TABLES_FILE
-    title = names[0]
+    global SITE_NAME, AREAS, TABLES_FILE
+    title = SITE_NAME = names[0]
+    TABLES_FILE = DATA / f"{slugify(title)}.xlsx"
+    AREAS = [{"name": title, "center": near.replace(" ", ""), "radius": radius, "series": names}] if near else []
+    # the main list of links to add belongs to the areas
+    CONFIG.setdefault("scraper", {}).update(series=[] if near else names, add=option("one_series", "add", []))
+    CONFIG.setdefault("pages", {}).update(series_min=1, combined=False)
+    CONFIG["series_names"] = {name: title for name in names}
+
+
+def use_folder_of(title):
+    """Keeps a series in my-series/, in a folder of its own, away from the main site. follow_one_series comes first."""
+    global DATA, EVENTS, SITE, SITE_DATA, TABLES_FILE
     # any alphabet can be in a folder's name, so this keeps the letters slugify drops
     folder = ROOT / "my-series" / (re.sub(r"\W+", "-", title.lower()).strip("-") or "series")
     DATA = folder / "data"
@@ -47,10 +58,11 @@ def follow_one_series(names, near=None, radius="25mi"):
     SITE = folder / "site"
     SITE_DATA = SITE / "data"
     TABLES_FILE = folder / f"{folder.name}.xlsx"
-
-    SITE_NAME = title
-    AREAS = [{"name": title, "center": near.replace(" ", ""), "radius": radius, "series": names}] if near else []
     CONFIG.setdefault("site", {}).update(name=title, description=f"Results, entrants and players from {title}.")
-    CONFIG.setdefault("scraper", {})["series"] = [] if near else names
-    CONFIG.setdefault("pages", {}).update(series_min=1, combined=False)
-    CONFIG["series_names"] = {name: title for name in names}
+
+
+# a folder that is one series' site has its name in config.toml
+if option("one_series", "names", []):
+    follow_one_series(
+        option("one_series", "names", []), option("one_series", "near", ""), option("one_series", "radius", "25mi")
+    )

@@ -7,7 +7,7 @@ it. If you're the AI, read "For the AI" first, then `GUIDE.md`, which is what th
 
 - **Promise:** any start.gg series, all its results, as a website and an Excel file, with one command.
 - **Who it's for:** TOs, commentators and players who have never used a terminal. They don't need to know Python.
-- **Length:** 6 to 7 minutes, landscape, 1080p or higher.
+- **Length:** about 7 minutes, landscape, 1080p or higher.
 - **Demo series:** Monday Night SmashBall. It's Buffalo's weekly and has about 190 tournaments, so the charts look full.
 - **What a viewer leaves with:** their own series' site open on their computer, and the Excel file next to it.
 
@@ -46,8 +46,8 @@ Times are targets. The voiceover is a first draft, so say it your own way.
 | 6. The site | 3:40–4:50 | Entrants chart, Winners, click a number to see who's behind it, matchup matrix, head-to-heads. Switch the game. Then change `"new"` to `"classic"` in `site/design.js`, run it with `--view`, and change it back. Point at `LINKS` in the same file. | "Here's your site. You can click almost any number to see who's in it. There are two designs, and one word in this file switches them. Your Discord and Twitch links go here too." |
 | 7. Excel | 4:50–5:30 | `my-series`, the series' folder, open the `.xlsx`. Go through the sheet tabs. Data → Filter, then look up one player in Placings. | "If you'd rather work in Excel, it's all here. Every tournament, placing, set and game. Turn on filters and you can look up anyone." |
 | 8. Put it online | 5:30–6:15 | Log in to Netlify, drag the `site` folder onto Netlify Drop, open the link on a phone. | "To share it, drag this one folder, site, onto Netlify Drop. Only that one. The data folder next to it stays with you. Now it has a link." |
-| 9. Updates and fixes | 6:15–6:45 | Run the same command again. Show the `--near` line as text on screen. | "After next week's event, run the same command again and it only gets what's new. If somebody else's tournaments show up because they share your name, add near, and it only looks around your venue. And if you add daily, your computer runs it by itself every morning." |
-| 10. Close | 6:45–7:00 | The site again, with the GitHub link. | "The link and every command are in the description. Post your series' site in the comments." |
+| 9. Updates and fixes | 6:15–6:55 | Run the same command again. Show the `--near` line as text on screen. Run it with `--output` and open the folder it makes. | "After next week's event, run the same command again and it only gets what's new. If somebody else's tournaments show up because they share your name, add near, and it only looks around your venue. And if you add daily, your computer runs it by itself every morning. Want the code? Add output, and you get a folder with the whole site and scripts to click." |
+| 10. Close | 6:55–7:10 | The site again, with the GitHub link. | "The link and every command are in the description. Post your series' site in the comments." |
 
 **Commands to paste, in order**
 
@@ -56,6 +56,7 @@ python -m pip install -r requirements.txt
 python start.py "Monday Night SmashBall"
 python start.py "Monday Night SmashBall" --view
 python start.py "The Den" --near=42.8864,-78.8784 --radius=25mi
+python start.py "Monday Night SmashBall" --view --output
 ```
 
 **Editing notes**
@@ -97,7 +98,7 @@ card on the site means.
 **Facts you can use**
 - `python start.py "NAME"` finds past tournaments with NAME in their name, pulls their brackets, and builds the site
   and the Excel files in `my-series/<name>/`.
-- Python 3.11 or newer. Windows, Mac and Linux, but only Windows has been tested.
+- Python 3.11 or newer. Windows, Mac and Linux. Tested on Windows and Ubuntu, not on a Mac.
 - It's free. The start.gg token is free too, lasts a year, and is shown once.
 - start.gg allows 80 requests a minute. A real run on Dec 23, 2026 found 187 Monday Night SmashBall tournaments and
   254 brackets and took 30 minutes elapsed, search included. Smaller series are faster; don't promise a number for
@@ -108,6 +109,8 @@ card on the site means.
   is the default. Links and clips are in that file too, and start out empty.
 - `--deploy` puts the site online with the command under `[deploy]` in `config.toml`. `--daily` runs it every morning at 6
   on Windows, and prints a crontab line on a Mac or Linux.
+- `--output` makes `output/<series>/`, a project of its own with the site's code, the code that updates it, and `.bat` and
+  `.sh` scripts. It leaves out the token and the `data` folder, and never writes over a folder that's there.
 - `--view` also picks up changes to anything in `site/`, without asking start.gg.
 - The game list starts as Smash and Rivals of Aether. Other games need their number added in `config.toml`.
 

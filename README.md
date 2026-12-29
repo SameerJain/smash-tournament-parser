@@ -1,33 +1,63 @@
 # start.gg tournament series parser
 
-Stats for every Smash tournament in a series or around a city, pulled from start.gg. There's a page for each
-series, one for all of them together, and one for the one-offs. Each page can be narrowed down by game, by
-offline or online, and for series that have them, by on weeks or off weeks.
+Give it the name of a Smash series and it makes that series a website: who won, who shows up, head-to-heads, characters,
+and how it has grown. The results come from start.gg, and you get them all as Excel files too.
 
-Python pulls the data and works out the numbers, and saves them as Excel files. The site is plain HTML, CSS and
-JavaScript that reads those Excel files.
+![The top of a series' site, with its year in review and totals](screenshots/page-top.jpg)
 
-The [Monday Night SmashBall](https://monday-night-smashball.vercel.app) and
-[UB Smash](https://ub-smash.vercel.app) pages are the references for the stats sections.
-Newcomers and return rates follow first recorded appearances in the selected picks. Consistency counts
-singles brackets, for players who entered at least 10. First wins are the earliest recorded singles
-wins in those picks, rather than a claim about a player's whole career.
+[Monday Night SmashBall](https://monday-night-smashball.vercel.app) and [UB Smash](https://ub-smash.vercel.app) are two
+sites with the same kinds of stats.
 
-## Just want your series?
+## Make one for your series
+
+You need [Python](https://www.python.org/downloads/) 3.11 or newer. In this folder:
 
 ```
 python -m pip install -r requirements.txt
 python start.py "Monday Night SmashBall"
 ```
 
-That pulls every result for one series, opens its site, and saves it all as Excel files in `my-series/`. It asks for a
-free start.gg token the first time. **[GUIDE.md](GUIDE.md)** goes through it from the download to putting the site online.
-Tested on Windows; Mac and Linux are untested. On Windows, double-clicking `run-series.bat` does the same thing.
-With `--deploy` it also puts the site online, and with `--daily` it runs by itself every morning.
+It asks for a free start.gg token the first time, gets every result, and opens the site. On Windows, double-clicking
+`run-series.bat` does the same thing. **[GUIDE.md](GUIDE.md)** goes through it step by step, from the download to putting
+the site online. Tested on Windows and Ubuntu, not on a Mac.
+
+Add any of these to the second line:
+
+| Add | What it does |
+| --- | --- |
+| `--output` | also makes the site a project of its own, with all its code and scripts to click |
+| `--deploy` | also puts the site online |
+| `--daily` | also runs again by itself every morning |
+| `--view` | opens what's already there, without asking start.gg |
+| `--near=42.8864,-78.8784` | only looks near your venue, for a name other people use too |
+
+### The output folder
+
+`--output` makes `output/`, with a folder in it that needs nothing from this one. Move it, put it on GitHub, or give it to
+whoever runs the series:
+
+```
+output/monday-night-smashball/
+  view.bat             shows the site on this computer
+  update.bat           gets new results
+  put-online.bat       uploads the site
+  every-morning.bat    updates it at 6 each morning from now on
+  config.toml          already set to your series
+  site/                the website's code and its numbers
+  backend/             the code that updates it
+  README.md            what each file is for
+```
+
+Each script has a `.sh` for Mac and Linux too. Your token isn't copied, and neither is the `data/` folder start.gg's
+answers go in, since that ties accounts to where people live. A folder that's already there is never written over.
 
 The rest of this page is about following many series at once, and how it all works.
 
-## Screenshots
+## More pictures
+
+On a phone, in light and dark. The player names in this one and the one at the top are made up.
+
+![Three phone screens: the totals, the entrants chart in dark, and character win rates](screenshots/phone.jpg)
 
 The combined page's entrants chart: tick a few series to compare just those, press Play and the
 totals count up with the chart. Each kind of line has its own color, and so do its words and its checkbox.
@@ -150,6 +180,9 @@ same time. Every merge is in the `Merged accounts` sheet of the workbook in `dat
 
 ### What some of the cards count
 
+- **Newcomers and return rates** go by the first time someone shows up in the games and weeks picked, and **First
+  tournament wins** by their first singles win there. It isn't about their whole career.
+- **Consistency** counts singles brackets, for players who entered at least 10.
 - **Wrapped** is a small recap of a calendar year: who won most, the most played head-to-head, the best newcomer and so
   on, for the game and picks showing. Clicking one lists the ten that came closest. This year's opens the page, and
   **Every year wrapped** near the bottom has them all. Both only show from December 16 through January 10, going by
@@ -179,6 +212,7 @@ names it gets wrong, switching cards off, and putting the site online.
 
 | To change | Open | Then |
 | --- | --- | --- |
+| This whole folder to be one series' site | `[one_series]` in `config.toml` | run `python start.py` |
 | Which tournaments, series names, and what gets counted | `config.toml` | run `python backend/update.py` |
 | One person who shows up as two, or two as one | `people.toml` | run `python backend/update.py` |
 | The design, your links and your clips | `site/design.js` | reload the page |
@@ -217,6 +251,7 @@ node --test site/code/logic.test.mjs
 
 ```
 start.py             one series with one command, in a folder of its own
+run-series.bat       the same, for double-clicking on Windows
 config.toml          what to pull from start.gg
 package.json         says the site's JavaScript is ES modules, for the node tests
 people.toml          fixes for who's who
@@ -237,10 +272,13 @@ backend/
   stats.py           step 3: every page's numbers, in site/data/, plus the detail sheets
   test_stats.py      checks on all three steps
   preview.py         what a chat shows when the site's link is posted
-  update.py          runs all three steps
+  update.py          runs all three steps, and the upload
+  output.py          makes a series' site a project of its own
+  schedule.py        runs it every morning
   serve.py           shows the site on this computer
 data/                what start.gg sent, as it sent it (not committed)
 my-series/           what start.py makes, one folder for each series (not committed)
+output/              what start.py --output makes (not committed)
 site/
   design.js          new or classic, and your links and clips
   layout.js          which cards show, and in what order

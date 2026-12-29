@@ -19,7 +19,7 @@ SECONDS_BETWEEN_REQUESTS = option("scraper", "seconds_between_requests", 1.1)
 
 session = requests.Session()
 session.headers["User-Agent"] = slugify(SITE_NAME)
-last_request = 0
+last_request = float("-inf")
 
 
 def log_in():
@@ -42,10 +42,11 @@ def ask(query, variables=None):
     global last_request
 
     for attempt in range(8):
-        wait = last_request + SECONDS_BETWEEN_REQUESTS - time.time()
+        # monotonic, since the computer's clock can be set back, and then this would wait for hours
+        wait = last_request + SECONDS_BETWEEN_REQUESTS - time.monotonic()
         if wait > 0:
             time.sleep(wait)
-        last_request = time.time()
+        last_request = time.monotonic()
 
         try:
             response = session.post(

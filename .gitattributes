@@ -1,0 +1,3 @@
+# a .sh only runs with these line endings, and a .bat needs the other kind
+*.sh text eol=lf
+*.bat text eol=crlf

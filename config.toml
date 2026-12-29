@@ -20,7 +20,7 @@ time_zone = "America/New_York"
 
 # ---------------------------------------------------------------- which tournaments
 
-# There are two ways to pick tournaments. Use either one, or both.
+# There are three ways to pick tournaments. The first two can be used together.
 #
 # 1. By place. An area is a point on the map, as latitude,longitude, and how many miles around it to look. Right-click
 #    anywhere on Google Maps to copy its latitude and longitude. "series" keeps only the tournaments with one of those
@@ -28,9 +28,18 @@ time_zone = "America/New_York"
 #
 # 2. By name, anywhere in the world. That's the "series" list under [scraper].
 #
-# To follow one series, like Monday Night SmashBall, delete every area but its own. The site then opens on that series
-# and has no other pages. With more areas, the list of pages goes in the order they're in here.
+# 3. One series and nothing else. With a name in "names", this whole folder is that series' site, and the areas,
+#    [scraper] series and add, and [series_names] aren't used. "python start.py" then needs no name after it.
+[one_series]
+# its name, and then any others it has gone by, like ["UB Smash", "Smash Royale"]
+names = []
+# only tournaments around here, as "latitude,longitude", for a name other people use too
+near = ""
+radius = "25mi"
+# single tournaments that belong to it under another name, by their start.gg link. start.py "Series name" uses these too
+add = []
 
+# the list of pages goes in the order the areas are in here
 [[areas]]
 name = "Buffalo"
 center = "42.8864,-78.8784"

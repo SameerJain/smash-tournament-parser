@@ -6,10 +6,12 @@ import importlib.util
 import io
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -19,7 +21,9 @@ from zoneinfo import ZoneInfo
 
 import find
 import pandas as pd
+import output
 import preview
+import schedule
 import settings
 import stats
 import update
@@ -384,6 +388,7 @@ class OneSeriesTest(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
         settings.follow_one_series(*args)
+        settings.use_folder_of(args[0][0])
 
     def test_everything_goes_in_the_series_own_folder(self):
         self.follow(["Friday Night Smash", "FNS"])
@@ -393,6 +398,8 @@ class OneSeriesTest(unittest.TestCase):
         self.assertEqual(settings.AREAS, [])
         self.assertEqual(settings.option("scraper", "series", []), ["Friday Night Smash", "FNS"])
         self.assertEqual(settings.CONFIG["series_names"]["FNS"], "Friday Night Smash")
+        # the main list's extra tournaments belong to other series
+        self.assertEqual(settings.option("scraper", "add", None), [])
 
     def test_near_searches_the_area_and_not_the_world(self):
         self.follow(["The Den"], "42.8864, -78.8784", "10mi")
@@ -978,7 +985,7 @@ class ScheduleTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             script, log = Path(folder, "update.cmd"), Path(folder, "a log.txt")
             show = "import sys; sys.stdout.reconfigure(encoding='utf-8'); print(sys.argv[1:])"
-            script.write_text(load_start_script().batch_file([sys.executable, "-c", show, *names], log), encoding="utf-8")
+            script.write_text(schedule.batch_file([sys.executable, "-c", show, *names], log), encoding="utf-8")
             subprocess.run([str(script)], check=True)
             self.assertEqual(log.read_text("utf-8").strip(), str(names))
 
@@ -994,6 +1001,62 @@ class ScheduleTest(unittest.TestCase):
         self.assertEqual(run.call_args.args[0], 'host "a b" --prod')
 
 
+class OutputTest(unittest.TestCase):
+    def test_the_settings_follow_only_that_series_and_keep_their_notes(self):
+        text = (settings.ROOT / "config.toml").read_text(encoding="utf-8")
+        names = ['The "Den" \\1', "Ñoño 大会"]
+        made = output.settings_for_one(text, names, "42.8864,-78.8784", "10mi")
+        config = tomllib.loads(made)
+        self.assertEqual(
+            config["one_series"], {"names": names, "near": "42.8864,-78.8784", "radius": "10mi", "add": []}
+        )
+        self.assertEqual(config["site"]["name"], names[0])
+        self.assertNotIn("areas", config)
+        self.assertEqual([config["series_names"], config["about"], config["scraper"]["add"]], [{}, {}, []])
+        # everything else is as it was
+        for section in ["brackets", "pages", "cards", "deploy"]:
+            self.assertEqual(config[section], tomllib.loads(text)[section])
+        self.assertIn("# rows a table shows before its Show all button", made)
+
+    def test_deleted_lines_and_lists_over_many_lines(self):
+        made = output.settings_for_one('[site]\n\n[one_series]\nnames = [\n  "Old",\n]\n', ["The Den"], None, "25mi")
+        config = tomllib.loads(made)
+        self.assertEqual(config["site"]["name"], "The Den")
+        self.assertEqual(config["one_series"], {"names": ["The Den"], "near": "", "radius": "25mi"})
+
+    def test_the_folder_works_alone_and_has_nothing_private(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp, "main")
+            site = root / "my-series" / "the-den" / "site"
+            keep_out = shutil.ignore_patterns("data", ".env*", ".git", "my-series", "output", "screenshots")
+            shutil.copytree(settings.ROOT, root, ignore=keep_out)
+            shutil.copytree(root / "site", site)
+            (site / "data").mkdir()
+            shutil.copy(settings.ROOT / "site" / "data" / "_pages.xlsx", site / "data")
+            for private in [root / ".env", root / "data" / "locations.json", site.parent / "data" / "locations.json"]:
+                private.parent.mkdir(exist_ok=True)
+                private.write_text("secret", encoding="utf-8")
+            made = root / "output" / "the-den"
+            with (
+                mock.patch.multiple(output, ROOT=root, SITE=site, SITE_NAME="The Den", FOLDER=made),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                output.check()
+                output.write(["The Den"], "", "25mi")
+                self.assertRaises(SystemExit, output.check)
+            alone = made.rename(Path(temp, "alone"))
+            files = [path for path in alone.rglob("*") if path.is_file()]
+            self.assertNotIn("secret", [path.read_text("utf-8", errors="replace") for path in files])
+            self.assertTrue(all((alone / f"{name}{end}").exists() for name in output.SCRIPTS for end in (".bat", ".sh")))
+            shutil.rmtree(root)
+            ran = subprocess.run(
+                [sys.executable, "start.py", "--view", "--no-view"], cwd=alone, capture_output=True, text=True, check=False
+            )
+            self.assertEqual(ran.returncode, 0, ran.stderr)
+            self.assertIn(str(alone.resolve() / "site"), ran.stdout)
+            self.assertTrue(list((alone / "site" / "data").glob("*.xlsx")))
+
+
 class TokenPromptTest(unittest.TestCase):
     def test_no_token_and_no_terminal_exits_instead_of_hanging(self):
         # a scheduled or redirected first run has a console to wait on forever; say so instead
@@ -1003,10 +1066,15 @@ class TokenPromptTest(unittest.TestCase):
             tempfile.TemporaryDirectory() as folder,
             mock.patch.dict(os.environ, env, clear=True),
             mock.patch.object(settings, "ROOT", Path(folder)),
-            mock.patch.object(sys, "stdin", io.StringIO("")),
-            self.assertRaises(SystemExit),
+            mock.patch.object(start_script.getpass, "getpass", side_effect=AssertionError("it asked")),
         ):
-            start_script.ask_for_token()
+            for typed_in, seen in [(False, True), (True, False)]:
+                with (
+                    mock.patch.object(sys, "stdin", SimpleNamespace(isatty=lambda: typed_in)),
+                    mock.patch.object(sys, "stdout", SimpleNamespace(isatty=lambda: seen)),
+                    self.assertRaises(SystemExit),
+                ):
+                    start_script.ask_for_token()
 
 
 if __name__ == "__main__":
