@@ -18,6 +18,8 @@ CODE = [
     "people.toml",
     "requirements.txt",
     "GUIDE.md",
+    "AGENTS.md",
+    ".claude",
     ".gitignore",
     ".gitattributes",
 ]
@@ -87,6 +89,7 @@ takes as long as the very first pull did, since what start.gg sent isn't in this
 
 `site/` is the whole website: plain HTML, CSS and JavaScript with no build step, so any static host can show it. Don't
 upload or share `data/` or `.env`. The first ties accounts to where people live, and the second is your token.
+Rather have an AI do it? Open this folder in Claude Code, Codex or a tool like them and say what you want.
 `GUIDE.md` has more. Where it says `python start.py "Series name"`, leave the name off here.
 """
 

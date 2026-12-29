@@ -28,6 +28,10 @@ It asks for a free start.gg token the first time, gets every result, and opens t
 the site online. It works on Windows, Mac and
 Linux, and every change is [tested](https://github.com/SameerJain/smash-tournament-parser/actions) on all three.
 
+**Not technical?** Open this folder in an AI coding tool, like Claude Code or Codex, and say "make a site for my series". It
+has [instructions](.claude/skills/make-my-site/SKILL.md) for doing the whole thing with you, and it never needs to see your
+token.
+
 Add any of these to the second line:
 
 | Add | What it does |
@@ -261,6 +265,7 @@ the rest. It needs Node, and Ruff from `pip install ruff`.
 
 ```
 start.py             one series or city with one command, in a folder of its own
+AGENTS.md            tells AI tools where to start. the steps are in .claude/skills/make-my-site/
 run-series.bat       the same, for double-clicking on Windows
 run-series.command   the same, for a Mac or Linux
 .github/workflows/   runs the checks on all three systems after every push

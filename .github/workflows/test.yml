@@ -34,10 +34,13 @@ jobs:
           for _ in $(seq 60); do grep -q "^Open http" site.log && break; sleep 1; done
           cat site.log
           curl -fsS "$(sed -n 's/^Open \(http[^ ]*\).*/\1/p' site.log)/data/_pages.xlsx" -o /dev/null
-      - name: The schedule is there
+      - name: The schedule runs it, and it stops for the missing token
         run: |
           case "$RUNNER_OS" in
-            Windows) MSYS_NO_PATHCONV=1 schtasks /Query /TN "start.gg the-den" ;;
-            macOS) launchctl print "gui/$(id -u)/start.gg the-den" ;;
-            Linux) crontab -l | grep "# start.gg the-den" ;;
+            Windows) MSYS_NO_PATHCONV=1 schtasks /Run /TN "start.gg the-den" ;;
+            macOS) launchctl kickstart "gui/$(id -u)/start.gg the-den" ;;
+            Linux) crontab -l | grep "# start.gg the-den" | cut -d" " -f6- | env -i sh || true ;;
           esac
+          for _ in $(seq 30); do grep -s "No token yet" my-series/the-den/update.log && exit; sleep 1; done
+          cat my-series/the-den/update.log
+          exit 1

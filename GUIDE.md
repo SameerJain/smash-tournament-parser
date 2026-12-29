@@ -7,6 +7,10 @@ who wins, characters, head-to-heads and every bracket listed. You also get all o
 There are two ways to do it. `start.py` does one series or one city with one command, and it's the one most people want.
 The second half of this guide is for a site that picks out certain series or covers several places.
 
+**Would you rather not touch any of this?** Do step 1's download, open the folder in an AI coding tool like Claude Code or
+Codex, and say "make a site for my series". In Claude Code, `/make-my-site` starts it too. It asks what you want, runs the
+commands, and tells you when it needs you, like for the token. Never paste the token in the chat.
+
 # One series or city, one command
 
 ## 1. Download it

@@ -1182,6 +1182,7 @@ class OutputTest(unittest.TestCase):
             self.assertEqual(ran.returncode, 0, ran.stderr)
             self.assertIn(str(Path("alone", "site")), ran.stdout)
             self.assertTrue(list((alone / "site" / "data").glob("*.xlsx")))
+            self.assertTrue((alone / ".claude" / "skills" / "make-my-site" / "SKILL.md").exists())
 
 
 class TokenPromptTest(unittest.TestCase):
