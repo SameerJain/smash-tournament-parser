@@ -9,7 +9,7 @@
 
 // the cards above the sections
 export const TOP = [
-  "Wrapped", // the recap of the year. it only shows from December 16 through January 10
+  "Wrapped", // the recap of the year. [wrapped] in config.toml says which years and when it shows
   "Next event",
   "By the numbers", // the whole page
   "View buttons", // the game, weeks and place to show, and the numbers for them

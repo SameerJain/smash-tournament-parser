@@ -21,8 +21,8 @@ start();
 
 async function start() {
   await loadDesign();
-  drawLinks();
   const pages = await load("_pages");
+  drawLinks(pages?.Clips);
   if (!pages) return;
   site.settings = pages["Site settings"][0];
   site.pages = pages.Pages;

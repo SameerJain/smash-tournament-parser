@@ -5,7 +5,7 @@ it. If you're the AI, read "For the AI" first, then `GUIDE.md`, which is what th
 
 ## The video in short
 
-- **Promise:** any start.gg series, all its results, as a website and an Excel file, with one command.
+- **Promise:** any start.gg series or city, all its results, as a website and an Excel file, with one command.
 - **Who it's for:** TOs, commentators and players who have never used a terminal. They don't need to know Python.
 - **Length:** about 7 minutes, landscape, 1080p or higher.
 - **Demo series:** Monday Night SmashBall. It's Buffalo's weekly and has about 190 tournaments, so the charts look full.
@@ -46,7 +46,7 @@ Times are targets. The voiceover is a first draft, so say it your own way.
 | 6. The site | 3:40–4:50 | Entrants chart, Winners, click a number to see who's behind it, matchup matrix, head-to-heads. Switch the game. Then change `"new"` to `"classic"` in `site/design.js`, run it with `--view`, and change it back. Point at `LINKS` in the same file. | "Here's your site. You can click almost any number to see who's in it. There are two designs, and one word in this file switches them. Your Discord and Twitch links go here too." |
 | 7. Excel | 4:50–5:30 | `my-series`, the series' folder, open the `.xlsx`. Go through the sheet tabs. Data → Filter, then look up one player in Placings. | "If you'd rather work in Excel, it's all here. Every tournament, placing, set and game. Turn on filters and you can look up anyone." |
 | 8. Put it online | 5:30–6:15 | Log in to Netlify, drag the `site` folder onto Netlify Drop, open the link on a phone. | "To share it, drag this one folder, site, onto Netlify Drop. Only that one. The data folder next to it stays with you. Now it has a link." |
-| 9. Updates and fixes | 6:15–6:55 | Run the same command again. Show the `--near` line as text on screen. Run it with `--output` and open the folder it makes. | "After next week's event, run the same command again and it only gets what's new. If somebody else's tournaments show up because they share your name, add near, and it only looks around your venue. And if you add daily, your computer runs it by itself every morning. Want the code? Add output, and you get a folder with the whole site and scripts to click." |
+| 9. Updates and fixes | 6:15–6:55 | Run the same command again. Show the `--near` line as text on screen. Run it with `--output` and open the folder it makes. | "After next week's event, run the same command again and it only gets what's new. If somebody else's tournaments show up because they share your name, add near, and it only looks around your venue. And if you add daily, your computer runs it by itself every morning. Want your whole city? Type the city and add city, and every series gets its own page. Want the code? Add output, and you get a folder with the whole site and scripts to click." |
 | 10. Close | 6:55–7:10 | The site again, with the GitHub link. | "The link and every command are in the description. Post your series' site in the comments." |
 
 **Commands to paste, in order**
@@ -56,6 +56,7 @@ python -m pip install -r requirements.txt
 python start.py "Monday Night SmashBall"
 python start.py "Monday Night SmashBall" --view
 python start.py "The Den" --near=42.8864,-78.8784 --radius=25mi
+python start.py "Buffalo, NY" --city
 python start.py "Monday Night SmashBall" --view --output
 ```
 
@@ -79,6 +80,9 @@ start.gg token: https://start.gg/admin/profile/developer
 Commands:
 python -m pip install -r requirements.txt
 python start.py "Your Series Name"
+
+For every series in your city:
+python start.py "Your City, State" --city
 
 If other tournaments share your series' name:
 python start.py "Your Series Name" --near=LATITUDE,LONGITUDE
@@ -107,6 +111,11 @@ card on the site means.
 - Double-clicking `index.html` doesn't work. `--view` does.
 - There are two designs, new and classic, with the same cards and numbers. `DESIGN` in `site/design.js` picks one, and new
   is the default. Links and clips are in that file too, and start out empty.
+- `python start.py "CITY" --city` finds every tournament within 25 miles of a city and gives each series a page, with one
+  that compares them. A full pull of a city hasn't been timed, so don't give a number.
+- Wrapped is a recap of a year. `[wrapped]` in `config.toml` picks calendar years, school years or both, when a school year
+  starts, and when each one shows.
+- With a free Twitch key, each update finds the clips people made at the events on the series' own channel.
 - `--deploy` puts the site online with the command under `[deploy]` in `config.toml`. `--daily` runs it every morning at 6
   on Windows, and prints a crontab line on a Mac or Linux.
 - `--output` makes `output/<series>/`, a project of its own with the site's code, the code that updates it, and `.bat` and

@@ -1,0 +1,5 @@
+# for Netlify and Cloudflare Pages. vercel.json is the same for Vercel, and the page's other rules are in index.html
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

@@ -75,8 +75,16 @@ h1 {
 #lede {
   font-size: 16px;
 }
-header :is(a, #clips-button) {
+header a {
   color: #fff;
+}
+header #clips-button {
+  border: 0;
+  background: #fff;
+  color: #16181d;
+}
+#clips-button svg {
+  fill: var(--game);
 }
 header select {
   color: var(--text);
@@ -532,7 +540,7 @@ tr:hover > td {
 
 /* room for a finger */
 @media (pointer: coarse) {
-  button:not(.cell-pick, .tile, .bar, #clips-button),
+  button:not(.cell-pick, .tile, .bar),
   select {
     min-height: 38px;
   }

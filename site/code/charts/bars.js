@@ -5,7 +5,10 @@ import { clickable, explain, openEvent, scrollBox, svg } from "./svg.js";
 
 // a bar for each row, with its name before it and words(row) after it. label and value are column names. clicking a bar
 // calls onPick(row, bar), when there is one
-export function barList(rows, { label, value, words = (row) => format(row[value]), pictureOf = () => null, color, onPick }) {
+export function barList(
+  rows,
+  { label, value, words = (row) => format(row[value]), pictureOf = () => null, color, onPick },
+) {
   const most = Math.max(...rows.map((row) => row[value])) || 1;
   const longest = Math.max(...rows.map((row) => words(row).length));
   const box = el("div", { className: "bars" });

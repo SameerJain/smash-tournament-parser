@@ -21,7 +21,7 @@ HEADERS = {
         "script-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.js; "
         "style-src 'self' https://unpkg.com/leaflet@1.9.4/dist/leaflet.css; "
         "img-src 'self' data: https://images.start.gg https://tile.openstreetmap.org; "
-        "connect-src 'self'; font-src 'self'; "
+        "connect-src 'self' https://static-cdn.jtvnw.net; font-src 'self'; "
         "frame-src https://clips.twitch.tv https://twitter.com https://platform.twitter.com https://www.youtube-nocookie.com; "
         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     ),

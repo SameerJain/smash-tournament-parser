@@ -11,6 +11,7 @@ _pages.xlsx is the file the site reads first. It has the list of pages, and the 
 
 from datetime import date
 
+import clips
 import pandas as pd
 
 import tables
@@ -42,9 +43,9 @@ class View:
         """The rows of a table that are from this view's brackets."""
         return table[table.bracket.isin(self.brackets.bracket)]
 
-    def during(self, year):
-        """The same picks, with only one year's events."""
-        return View(self.t, self.page, self.pick, self.events[self.events.date.str[:4] == year])
+    def only(self, events):
+        """The same picks, with only these of their events."""
+        return View(self.t, self.page, self.pick, events)
 
     def has_both(self, column):
         """Whether this view has both kinds, like has_both("online") for online and offline events."""
@@ -146,7 +147,11 @@ def site_settings():
         "Rows": option("cards", "rows", 15),
         "Matrix characters": option("cards", "matrix_characters", 20),
         "Win rate games": option("cards", "win_rate_games", 20),
-        "Time zone": option("site", "time_zone", "America/New_York"),
+        "Time zone": str(tables.time_zone()),
+        # as text, like 12-16 to 01-10
+        "Calendar Wrapped shows": " to ".join(option("wrapped", "calendar_shows", ["12-16", "01-10"])),
+        "Academic Wrapped shows": " to ".join(option("wrapped", "academic_shows", ["05-16", "05-31"])),
+        "Academic year starts": option("wrapped", "academic_year_starts", "08-01"),
         "Compare series": option("pages", "compare_series", True),
     }
     return pd.DataFrame([settings])
@@ -159,6 +164,9 @@ def main(t=None):
         write_workbook(SITE_DATA / f"{page['slug']}.xlsx", page_sheets(t, page))
         print(f"site/data/{page['slug']}.xlsx")
     sheets = {"Pages": page_list(t.pages), "Site settings": site_settings()}
+    found_clips = clips.saved()
+    if found_clips is not None:
+        sheets["Clips"] = found_clips
     write_workbook(SITE_DATA / "_pages.xlsx", sheets)
 
     # a series that got renamed leaves its old file behind. it goes last, so an update that gets stopped halfway still

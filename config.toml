@@ -1,6 +1,14 @@
 # Everything about your site, top to bottom: what it's called, which tournaments it follows, and what its pages show.
 # Change anything here and run: python backend/update.py
 #
+# Most people only change these:
+#   [site]       the site's name, its sentence and its web address
+#   [follow]     your series or your city, when this whole folder is for one
+#   [scraper]    games, and single tournaments to add or skip
+#   [wrapped]    the yearly recap: calendar years, school years, and when each one shows
+#   [clips]      your Twitch channel
+#   [deploy]     where --deploy puts the site
+#
 # A line starting with # is only a note. Any line here can be deleted, and the usual choice is used instead.
 # Colors and fonts are in site/theme.css. Who's who is in people.toml.
 
@@ -14,8 +22,8 @@ description = "Results, entrants and players from Smash tournament series."
 # where your site lives once it's online, like "https://my-series.vercel.app". the picture people see when the
 # link is posted needs it
 address = ""
-# dates and times on the site are in this time zone
-time_zone = "America/New_York"
+# dates on the site are in this time zone, like "America/Chicago". empty is the one most of the tournaments are in
+time_zone = ""
 
 
 # ---------------------------------------------------------------- which tournaments
@@ -28,15 +36,17 @@ time_zone = "America/New_York"
 #
 # 2. By name, anywhere in the world. That's the "series" list under [scraper].
 #
-# 3. One series and nothing else. With a name in "names", this whole folder is that series' site, and the areas,
-#    [scraper] series and add, and [series_names] aren't used. "python start.py" then needs no name after it.
-[one_series]
-# its name, and then any others it has gone by, like ["UB Smash", "Smash Royale"]
+# 3. One series, or one city, and nothing else. With a name in "names", this whole folder is that site, and the areas
+#    and [scraper] series and add aren't used. "python start.py" then needs no name after it.
+[follow]
+# the series' name, and then any others it has gone by, like ["UB Smash", "Smash Royale"]. for a city, just the city
 names = []
-# only tournaments around here, as "latitude,longitude", for a name other people use too
+# true for every tournament near there whatever it's called, with a page for each series
+city = false
+# where to look, as "latitude,longitude". a city needs it. a series only does when other people use its name too
 near = ""
 radius = "25mi"
-# single tournaments that belong to it under another name, by their start.gg link. start.py "Series name" uses these too
+# more tournaments that belong, by their start.gg link. start.py uses these for a series or city you name there too
 add = []
 
 # the list of pages goes in the order the areas are in here
@@ -237,6 +247,37 @@ matrix_characters = 20
 upsets = 10
 upset_under = 30
 upset_fewest_sets = 10
+
+
+# ---------------------------------------------------------------- wrapped
+
+[wrapped]
+# Wrapped is a recap of a year. "calendar" is January to December, and "academic" is a school year, like 2025–26, for a
+# series at a college. put in one, both, or neither
+years = ["calendar"]
+# the month and day a school year starts. it runs until the day before that, a year later
+academic_year_starts = "08-01"
+# the first and last day the site shows each one, as month and day. the first has to be before that year is over
+calendar_shows = ["12-16", "01-10"]
+academic_shows = ["05-16", "05-31"]
+# a year with less than this gets no recap, since a couple of events would decide all of it
+fewest_events = 8
+fewest_sets = 100
+# games a year needs for its Top character
+fewest_character_games = 100
+
+
+# ---------------------------------------------------------------- clips
+
+[clips]
+# your Twitch channels, like ["your-channel"]. every update looks there for clips people made on the day of an event or
+# the day after, and the most viewed go behind the site's Clips button. it needs a free Twitch key, and GUIDE.md says
+# how to get one. clips you pick yourself, and ones to hide, are in site/design.js
+twitch = []
+# only clips of these, by their names on Twitch, for a channel that streams other games too
+games = ["Super Smash Bros. Ultimate", "Super Smash Bros. Melee", "Rivals of Aether II"]
+# how many to keep
+most = 32
 
 
 # ---------------------------------------------------------------- putting it online

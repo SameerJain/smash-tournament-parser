@@ -6,12 +6,11 @@ a function here that calls ask() with a query. https://developer.start.gg/docs/i
 """
 
 import json
-import os
 import time
 from datetime import datetime, timezone
 
 import requests
-from settings import ROOT, SITE_NAME, option, slugify
+from settings import SITE_NAME, option, secret, slugify
 
 API = "https://api.start.gg/gql/alpha"
 GAMES = option("scraper", "games", [1386])
@@ -23,18 +22,9 @@ last_request = float("-inf")
 
 
 def log_in():
-    token = os.environ.get("STARTGG_TOKEN")
-
-    env_file = ROOT / ".env"
-    if not token and env_file.exists():
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            if line.startswith("STARTGG_TOKEN="):
-                token = line.split("=", 1)[1].strip().strip('"')
-
+    token = secret("STARTGG_TOKEN")
     if not token:
-        raise SystemExit(
-            "Put STARTGG_TOKEN=your token in a .env file in the main folder."
-        )
+        raise SystemExit("Put STARTGG_TOKEN=your token in a .env file in the main folder.")
     session.headers["Authorization"] = f"Bearer {token}"
 
 
@@ -49,18 +39,12 @@ def ask(query, variables=None):
         last_request = time.monotonic()
 
         try:
-            response = session.post(
-                API, json={"query": query, "variables": variables or {}}, timeout=30
-            )
+            response = session.post(API, json={"query": query, "variables": variables or {}}, timeout=30)
         except requests.RequestException:
             response = None
 
         # rate limited, or start.gg is having a moment. wait longer each time, up to a minute
-        if (
-            response is None
-            or response.status_code == 429
-            or response.status_code >= 500
-        ):
+        if response is None or response.status_code == 429 or response.status_code >= 500:
             time.sleep(min(60, 5 * 2**attempt))
             continue
 
@@ -103,7 +87,7 @@ def ask_all_pages(query, variables, path, per_page):
 
 # what gets saved about each tournament and its brackets (start.gg calls a bracket an event)
 TOURNAMENT_FIELDS = f"""
-    id name slug startAt city addrState venueName venueAddress lat lng isOnline
+    id name slug startAt timezone city addrState venueName venueAddress lat lng isOnline
     owner {{ id slug player {{ gamerTag }} }}
     events(filter: {{ videogameId: {GAMES} }}) {{
         id name slug numEntrants isOnline
@@ -285,9 +269,7 @@ def locations(user_slugs):
     """The city, state and country on each of these start.gg profiles, in one request."""
     parts = []
     for i, slug in enumerate(user_slugs):
-        parts.append(
-            f"u{i}: user(slug: {json.dumps(slug)}) {{ location {{ city state country }} }}"
-        )
+        parts.append(f"u{i}: user(slug: {json.dumps(slug)}) {{ location {{ city state country }} }}")
     data = ask("query { " + " ".join(parts) + " }")
 
     result = {}
@@ -308,8 +290,6 @@ def character_icons(game_id):
     icons = {}
     for character in game.get("characters") or []:
         images = character["images"] or []
-        icon = next(
-            (image["url"] for image in images if image["type"] == "stockIcon"), None
-        )
+        icon = next((image["url"] for image in images if image["type"] == "stockIcon"), None)
         icons[character["name"]] = icon or (images[0]["url"] if images else None)
     return game.get("displayName"), icons

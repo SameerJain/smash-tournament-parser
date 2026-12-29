@@ -5,64 +5,46 @@
 export const CARD_NOTES = {
   "By the numbers":
     "Totals for the whole page, whichever game and offline/online and on/off-week picks are made below.",
-  "Numbered runs":
-    `Each run is one count up from #1 under one name. A series that started over or changed its name has a row
+  "Numbered runs": `Each run is one count up from #1 under one name. A series that started over or changed its name has a row
     for each run.`,
-  "Consecutive wins":
-    `At least two singles wins in a row in the same series, in these picks. A missing winner breaks the run.
+  "Consecutive wins": `At least two singles wins in a row in the same series, in these picks. A missing winner breaks the run.
     Players can appear more than once.`,
-  "Characters by year":
-    `Each number is the character's share of that year's character picks, not of all games played. A game can
+  "Characters by year": `Each number is the character's share of that year's character picks, not of all games played. A game can
     count twice when both players picked a character.`,
-  Characters:
-    `Players is how many different people picked the character, so when it's one or two, the win rate is mostly
+  Characters: `Players is how many different people picked the character, so when it's one or two, the win rate is mostly
     about them. Low and high are the 95% range: where the win rate would probably end up with a lot more games.`,
-  "One character's matchups":
-    `A character's record against each other character, in games where both players picked one. Dittos and Random
+  "One character's matchups": `A character's record against each other character, in games where both players picked one. Dittos and Random
     are left out.`,
   "Cumulative unique players":
     "How many different people had played by each event. It only goes up, since each event adds its first-timers.",
-  Doubles:
-    `Doubles stays separate from singles. The same two players are one team, and a new partner makes a new team.
+  Doubles: `Doubles stays separate from singles. The same two players are one team, and a new partner makes a new team.
     A team missing one of its players on start.gg isn't listed, and DQs don't count.`,
-  "First and second visits":
-    `Every bracket entered that year, split by whether it was that player's 1st time in these picks, their 2nd,
+  "First and second visits": `Every bracket entered that year, split by whether it was that player's 1st time in these picks, their 2nd,
     or a later one.`,
-  "Series history":
-    `The number in each event's name, so a line climbs as a series goes on and drops if it starts over. The
+  "Series history": `The number in each event's name, so a line climbs as a series goes on and drops if it starts over. The
     numbers are what TOs typed. Off weeks and series that don't number their events aren't on the chart. The
     totals and winners count every game and every bracket, whichever picks are made.`,
-  "Notable upsets":
-    `The chance is from a rating of each player's singles results before that day, and both players needed a good
+  "Notable upsets": `The chance is from a rating of each player's singles results before that day, and both players needed a good
     number of them. Only sets in this data count, so someone who mostly plays elsewhere can be better than their
     rating says.`,
-  "Usual venue by year":
-    `Where most events were that year. Online events count as one place. Average is players per event across the
+  "Usual venue by year": `Where most events were that year. Online events count as one place. Average is players per event across the
     whole year.`,
-  "Newcomers by year":
-    `A newcomer's first recorded event in this view. Returned means they played another event in this view,
+  "Newcomers by year": `A newcomer's first recorded event in this view. Returned means they played another event in this view,
     including later years.`,
-  Consistency:
-    `Singles brackets only, for players who've entered at least 10. Making top 8 at a small bracket still counts
+  Consistency: `Singles brackets only, for players who've entered at least 10. Making top 8 at a small bracket still counts
     as making top 8.`,
-  "First tournament wins":
-    `Each player's earliest recorded singles win in these picks. Earlier results outside these picks aren't
+  "First tournament wins": `Each player's earliest recorded singles win in these picks. Earlier results outside these picks aren't
     counted.`,
-  "Return visits":
-    `How many players entered a 2nd, 3rd, 5th time in these picks, and so on. Conversion is the share of the row
+  "Return visits": `How many players entered a 2nd, 3rd, 5th time in these picks, and so on. Conversion is the share of the row
     above who got this far.`,
-  Retention:
-    `Kept played last year and this year. Back played before but skipped last year. Lapsed played last year but
+  Retention: `Kept played last year and this year. Back played before but skipped last year. Lapsed played last year but
     not this year. Retention % is the share of last year's players who were kept.`,
-  "Most played head-to-heads":
-    `Sets and games won between the two players in this view. Games come from set scores, so a set entered
+  "Most played head-to-heads": `Sets and games won between the two players in this view. Games come from set scores, so a set entered
     without a score still counts as a set played, just with no games.`,
   "Most events": "Brackets entered in these picks, counting each player once per bracket.",
-  "Plays elsewhere too":
-    `Players from this series who also enter other series, with their brackets, wins and top 8s across all of
+  "Plays elsewhere too": `Players from this series who also enter other series, with their brackets, wins and top 8s across all of
     them together.`,
-  "Matchup matrix":
-    `Each cell is the row character's record against the column character, in games where both players picked a
+  "Matchup matrix": `Each cell is the row character's record against the column character, in games where both players picked a
     character. The number in brackets is games played. Dittos show a dash and Random is left out. Click a cell
     to light up its row and column.`,
 };

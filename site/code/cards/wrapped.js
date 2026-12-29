@@ -1,6 +1,6 @@
 // Wrapped: a small recap of a year, at the top of the page, and one for every year near the bottom.
 
-import { comparedToLastYear, countOf, eventsByPerson, wrappedWinners } from "../logic.js";
+import { comparedToLastYear, countOf, eventsByPerson, groupBy, wrappedWinners } from "../logic.js";
 import { canSayWho, detailRows, rowsOf, showing } from "../page.js";
 import { el } from "../parts.js";
 import { openPopup } from "../popup.js";
@@ -20,20 +20,28 @@ const AWARDS = {
   "Biggest event": ["Event", "player", "players"],
 };
 
+// the calendar year and the school year can both be up at once
 export function thisYearWrapped(rows) {
   const name = showing.page.Kind === "compare" ? "" : `${showing.page.Page} `;
-  const title = `${name}${rows[0].Year} Wrapped `;
-  const heading = el("h3", { textContent: title }, el("small", { textContent: viewInWords() }));
-  return el("div", { className: yearClass(rows[0].Year) }, heading, yearWrapped(rows));
+  const recaps = eachYear(rows).map((year) => {
+    const heading = el("h3", { textContent: `${name}${year[0].Label} Wrapped ` });
+    heading.append(el("small", { textContent: viewInWords() }));
+    return el("div", { className: yearClass(year[0].Year) }, heading, yearWrapped(year));
+  });
+  return el("div", {}, ...recaps);
 }
 
 export function everyYearWrapped(rows) {
-  const years = [...new Set(rows.map((row) => row.Year))].sort((a, b) => b - a);
-  const recaps = years.map((year) => {
-    const recap = yearWrapped(rows.filter((row) => row.Year === year));
-    return el("div", { className: yearClass(year) }, el("h4", { textContent: year }), recap);
+  const recaps = eachYear(rows).map((year) => {
+    const heading = el("h4", { textContent: year[0].Label });
+    return el("div", { className: yearClass(year[0].Year) }, heading, yearWrapped(year));
   });
   return el("div", {}, ...recaps);
+}
+
+// the rows of each recap, in the order they came
+function eachYear(rows) {
+  return [...groupBy(rows, (row) => `${row.Kind} ${row.Year}`).values()];
 }
 
 // theme.css has 8 pairs of colors for these, and they go around again after the last
@@ -49,7 +57,7 @@ function yearWrapped(rows) {
 
 // who won an award. clicking it lists the ten that came closest
 function awardTile(rows) {
-  const { Award: award, Year: year, Amount: most } = rows[0];
+  const { Award: award, Label: year, Amount: most } = rows[0];
   const [, one, many] = AWARDS[award];
   const winner = `${wrappedWinners(rows)} (${countOf(most, one, many)})`;
   const words = [el("span", { textContent: award }), el("b", { textContent: winner })];
@@ -83,8 +91,8 @@ function yearInNumbers(row) {
     line.append(canOpen ? button : words, " · ");
   };
 
-  const year = String(row.Year);
-  const inYear = (event) => event.Date.startsWith(year);
+  const year = row.Label;
+  const inYear = (event) => event.Date >= row._from && event.Date < row._until;
   const events = rowsOf("Every event").filter(inYear);
   const sets = events
     .filter((event) => event._sets)

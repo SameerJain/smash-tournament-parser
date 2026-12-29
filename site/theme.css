@@ -7,13 +7,27 @@
 :root {
   --game: #1e40af; /* Ultimate, and any game without a color of its own */
 }
-:root[data-game="Melee"] { --game: #7134b5; }
-:root[data-game="Smash 64"] { --game: #b4321f; }
-:root[data-game="Brawl"] { --game: #52606d; }
-:root[data-game="Super Smash Bros. for Wii U"] { --game: #0369a1; }
-:root[data-game="P+/PM"] { --game: #0f766e; }
-:root[data-game="Rivals of Aether"] { --game: #a8560a; }
-:root[data-game="Rivals of Aether II"] { --game: #b0185c; }
+:root[data-game="Melee"] {
+  --game: #7134b5;
+}
+:root[data-game="Smash 64"] {
+  --game: #b4321f;
+}
+:root[data-game="Brawl"] {
+  --game: #52606d;
+}
+:root[data-game="Super Smash Bros. for Wii U"] {
+  --game: #0369a1;
+}
+:root[data-game="P+/PM"] {
+  --game: #0f766e;
+}
+:root[data-game="Rivals of Aether"] {
+  --game: #a8560a;
+}
+:root[data-game="Rivals of Aether II"] {
+  --game: #b0185c;
+}
 
 :root {
   /* ---- type and shape */
@@ -148,22 +162,64 @@
 }
 
 /* a game close to one of those line colors swaps that one */
-:root[data-design="new"]:is([data-game="Melee"], [data-game="Rivals of Aether II"]) { --chart-trend: #1d4ed8; }
-:root[data-design="new"]:is([data-game="Smash 64"], [data-game="Rivals of Aether"]) { --chart-average: #1d4ed8; }
-:root[data-design="new"]:is([data-game="Smash 64"], [data-game="Rivals of Aether II"]) { --chart-top: #15803d; }
-:root[data-design="new"][data-game="P+/PM"] { --chart-year: #1d4ed8; }
-:root[data-design="new"][data-game="Rivals of Aether II"] { --chart-2: #64748b; }
-:root[data-design="new"][data-theme="dark"]:is([data-game="Melee"], [data-game="Rivals of Aether II"]) { --chart-trend: #60a5fa; }
-:root[data-design="new"][data-theme="dark"]:is([data-game="Smash 64"], [data-game="Rivals of Aether"]) { --chart-average: #60a5fa; }
-:root[data-design="new"][data-theme="dark"]:is([data-game="Smash 64"], [data-game="Rivals of Aether II"]) { --chart-top: #4ade80; }
-:root[data-design="new"][data-theme="dark"][data-game="P+/PM"] { --chart-year: #60a5fa; }
+:root[data-design="new"]:is([data-game="Melee"], [data-game="Rivals of Aether II"]) {
+  --chart-trend: #1d4ed8;
+}
+:root[data-design="new"]:is([data-game="Smash 64"], [data-game="Rivals of Aether"]) {
+  --chart-average: #1d4ed8;
+}
+:root[data-design="new"]:is([data-game="Smash 64"], [data-game="Rivals of Aether II"]) {
+  --chart-top: #15803d;
+}
+:root[data-design="new"][data-game="P+/PM"] {
+  --chart-year: #1d4ed8;
+}
+:root[data-design="new"][data-game="Rivals of Aether II"] {
+  --chart-2: #64748b;
+}
+:root[data-design="new"][data-theme="dark"]:is([data-game="Melee"], [data-game="Rivals of Aether II"]) {
+  --chart-trend: #60a5fa;
+}
+:root[data-design="new"][data-theme="dark"]:is([data-game="Smash 64"], [data-game="Rivals of Aether"]) {
+  --chart-average: #60a5fa;
+}
+:root[data-design="new"][data-theme="dark"]:is([data-game="Smash 64"], [data-game="Rivals of Aether II"]) {
+  --chart-top: #4ade80;
+}
+:root[data-design="new"][data-theme="dark"][data-game="P+/PM"] {
+  --chart-year: #60a5fa;
+}
 
 /* a panel and a highlight for each Wrapped year. 2026 is year-2, and they go around again after 8 */
-.year-0 { --panel: #8a2a22; --on-panel: #ffc4a8; }
-.year-1 { --panel: #6e2254; --on-panel: #ffb8de; }
-.year-2 { --panel: #00565b; --on-panel: #8df0e0; }
-.year-3 { --panel: #2c561f; --on-panel: #cdf08a; }
-.year-4 { --panel: #2c3a8f; --on-panel: #a9d8ff; }
-.year-5 { --panel: #8a3d0a; --on-panel: #ffd3a6; }
-.year-6 { --panel: #4b2e83; --on-panel: #d5c2ff; }
-.year-7 { --panel: #0b4c78; --on-panel: #ffb9a3; }
+.year-0 {
+  --panel: #8a2a22;
+  --on-panel: #ffc4a8;
+}
+.year-1 {
+  --panel: #6e2254;
+  --on-panel: #ffb8de;
+}
+.year-2 {
+  --panel: #00565b;
+  --on-panel: #8df0e0;
+}
+.year-3 {
+  --panel: #2c561f;
+  --on-panel: #cdf08a;
+}
+.year-4 {
+  --panel: #2c3a8f;
+  --on-panel: #a9d8ff;
+}
+.year-5 {
+  --panel: #8a3d0a;
+  --on-panel: #ffd3a6;
+}
+.year-6 {
+  --panel: #4b2e83;
+  --on-panel: #d5c2ff;
+}
+.year-7 {
+  --panel: #0b4c78;
+  --on-panel: #ffb9a3;
+}

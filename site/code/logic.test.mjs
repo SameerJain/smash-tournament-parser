@@ -6,6 +6,7 @@ import { test } from "node:test";
 import {
   charactersIn,
   comparedToLastYear,
+  clipOrder,
   clipPlayer,
   detailRowsForView,
   eventIsOver,
@@ -178,7 +179,10 @@ test("totals by a date count a person once across games", () => {
     { Date: "2024-01-15", _person: 3 },
   ];
   assert.deepEqual(totalsUpTo(events, people, "2024-01-08"), {
-    Tournaments: 2, Events: 3, Entrants: 7, "Unique players": 2,
+    Tournaments: 2,
+    Events: 3,
+    Entrants: 7,
+    "Unique players": 2,
   });
   assert.equal(totalsUpTo(events, people, null)["Unique players"], 3);
   assert.equal("Unique players" in totalsUpTo(events, [], null), false);
@@ -186,7 +190,10 @@ test("totals by a date count a person once across games", () => {
 
 test("winners by a date are per game, and two people with one tag stay apart", () => {
   const event = (date, game, winner, link) => ({
-    Date: date, Game: game, Winner: winner, "Winner link": link,
+    Date: date,
+    Game: game,
+    Winner: winner,
+    "Winner link": link,
   });
   const events = [
     event("2024-01-01", "Ultimate", "Ace", "user/1"),
@@ -195,8 +202,14 @@ test("winners by a date are per game, and two people with one tag stay apart", (
     event("2024-01-01", "Melee", null, null),
   ];
   const wins = (found) => found.map(({ game, rows }) => [game, rows.map((row) => row.Wins)]);
-  assert.deepEqual(wins(winnersUpTo(events, "2024-01-08")), [["Ultimate", [1, 1]], ["Melee", []]]);
-  assert.deepEqual(wins(winnersUpTo(events, null)), [["Ultimate", [2, 1]], ["Melee", []]]);
+  assert.deepEqual(wins(winnersUpTo(events, "2024-01-08")), [
+    ["Ultimate", [1, 1]],
+    ["Melee", []],
+  ]);
+  assert.deepEqual(wins(winnersUpTo(events, null)), [
+    ["Ultimate", [2, 1]],
+    ["Melee", []],
+  ]);
 });
 
 test("wrapped shows from december 16 through january 10, by the site's time zone", () => {
@@ -212,6 +225,17 @@ test("wrapped shows from december 16 through january 10, by the site's time zone
   assert.equal(wrappedYear(Date.parse("2026-12-15T12:00:00-05:00"), "Asia/Tokyo"), 2026);
 });
 
+test("a school year's wrapped is about the year that started last august", () => {
+  const at = (day, shows = "05-16 to 05-31") => wrappedYear(Date.parse(`${day}T12:00:00Z`), "UTC", shows, "08-01");
+  assert.equal(at("2026-05-15"), null);
+  assert.equal(at("2026-05-16"), 2025);
+  assert.equal(at("2026-05-31"), 2025);
+  assert.equal(at("2026-06-01"), null);
+  // it can stay up after the next one starts, and over new year
+  assert.equal(at("2026-08-10", "07-20 to 08-15"), 2025);
+  assert.equal(at("2027-01-03", "12-20 to 01-05"), 2026);
+});
+
 test("wrapped names everyone tied, or says how many once there are too many", () => {
   const row = (name, amount, more) => ({ Name: name, "Name link": `user/${name}`, Amount: amount, ...more });
   assert.equal(wrappedWinners([row("Ann", 5), row("Bo", 5), row("Cy", 4)]), "Ann, Bo");
@@ -219,12 +243,16 @@ test("wrapped names everyone tied, or says how many once there are too many", ()
   // the same person twice is one name, and two people with one tag are two
   assert.equal(wrappedWinners([row("Ann", 3), row("Ann", 3)]), "Ann");
   assert.equal(wrappedWinners([row("Ace", 3), { ...row("Ace", 3), "Name link": "user/2" }]), "Ace, Ace");
-  assert.equal(wrappedWinners([row("Ann", 9, { Opponent: "Bo" }), row("Ann", 9, { Opponent: "Cy" })]), "Ann vs. Bo, Ann vs. Cy");
+  assert.equal(
+    wrappedWinners([row("Ann", 9, { Opponent: "Bo" }), row("Ann", 9, { Opponent: "Cy" })]),
+    "Ann vs. Bo, Ann vs. Cy",
+  );
   assert.equal(wrappedWinners([row("Den 9", 47, { Date: "2026-08-10" })]), "Aug 10");
 });
 
 test("a year's average is compared with the year before's", () => {
-  const year = (average, before) => comparedToLastYear({ Year: 2025, Average: average, "Average before": before });
+  const year = (average, before) =>
+    comparedToLastYear({ "Label before": "2024", Average: average, "Average before": before });
   assert.equal(year(24, 23), ", 1 more than 2024");
   assert.equal(year(20, 23), ", 3 fewer than 2024");
   assert.equal(year(23, 23), ", the same as 2024");
@@ -252,6 +280,15 @@ test("a clip plays from Twitch, YouTube or X, and nowhere else", () => {
   assert.equal(clipPlayer("javascript:alert(1)", "example.com"), null);
 });
 
+test("picked clips marked first open the list, and hidden or repeated ones stay out", () => {
+  const picked = [{ url: "x" }, { url: "a", title: "Mine", first: true }];
+  const found = ["a", "bad", "b"].map((url) => ({ Title: url, Link: url, Views: 1 }));
+  assert.deepEqual(
+    clipOrder(picked, found, ["bad"]).map(({ url }) => url),
+    ["a", "b", "x"],
+  );
+});
+
 test("comparing series counts everyone once across all of them", () => {
   const events = [
     { Series: "B", Date: "2026-02-01", "Event link": "b1" },
@@ -266,5 +303,12 @@ test("comparing series counts everyone once across all of them", () => {
     { "Event link": "a2", _person: 1 },
   ]);
   const lines = seriesLines(events, players);
-  assert.deepEqual(lines.map((row) => [row._line, row._distinct]), [["A", 2], ["B", 3], ["A", 3]]);
+  assert.deepEqual(
+    lines.map((row) => [row._line, row._distinct]),
+    [
+      ["A", 2],
+      ["B", 3],
+      ["A", 3],
+    ],
+  );
 });

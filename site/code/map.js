@@ -59,7 +59,9 @@ function drawMap(L, box, rows, name, count) {
       iconAnchor: [size / 2, size * 1.207],
       tooltipAnchor: [0, -size * 1.2],
     });
-    L.marker([row._lat, row._lng], { icon, keyboard: true, alt: words }).bindTooltip(words, { direction: "top" }).addTo(map);
+    L.marker([row._lat, row._lng], { icon, keyboard: true, alt: words })
+      .bindTooltip(words, { direction: "top" })
+      .addTo(map);
   }
 
   // zoom to the ten biggest, so one person from far away doesn't zoom the map out to the whole world

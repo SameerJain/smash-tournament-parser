@@ -43,7 +43,11 @@ export function nextEvent([next, ...later]) {
     el("h3", { textContent: started ? "Current event" : "Next event" }),
     el("p", { className: "next-name", textContent: next.Event }),
     el("dl", { className: "next-facts" }, ...list),
-    el("p", { className: "next-go" }, link(started ? "See brackets on start.gg" : "Register on start.gg", next["Event link"])),
+    el(
+      "p",
+      { className: "next-go" },
+      link(started ? "See brackets on start.gg" : "Register on start.gg", next["Event link"]),
+    ),
   );
   if (later.length) box.append(el("h4", { textContent: "After that" }), table(later));
   return box;

@@ -20,12 +20,15 @@ export function uniquePlayersCard(rows) {
 }
 
 export function newcomersCard(rows) {
-  const chart = barList([...rows].sort((a, b) => a.Year - b.Year), {
-    label: "Year",
-    value: "Newcomers",
-    color: "var(--bar-newcomers)",
-    onPick: canSayWho() ? openNewcomers : null,
-  });
+  const chart = barList(
+    [...rows].sort((a, b) => a.Year - b.Year),
+    {
+      label: "Year",
+      value: "Newcomers",
+      color: "var(--bar-newcomers)",
+      onPick: canSayWho() ? openNewcomers : null,
+    },
+  );
   return together(chart, table(rows));
 }
 
@@ -91,8 +94,13 @@ export function openPlayers(title, test, opener, people = eventsByPerson(detailR
 }
 
 // everyone whose first event in this view was that year
-export function openNewcomers({ Year: year }, opener) {
-  openPlayers(`Newcomers in ${year}`, (events) => datesOf(events)[0].startsWith(String(year)), opener);
+// a school year has its own first day and label, and any other row is a calendar year
+export function openNewcomers(
+  { Year: year, Label: label = year, _from = `${year}-01-01`, _until = `${year + 1}-01-01` },
+  opener,
+) {
+  const isNew = (events) => datesOf(events)[0] >= _from && datesOf(events)[0] < _until;
+  openPlayers(`Newcomers in ${label}`, isNew, opener);
 }
 
 // one player's events in this view that pass test, newest first
@@ -117,6 +125,7 @@ export function openEntrants(row, column, opener) {
   }
   // the count is everyone who signed up, and the list is who came
   const noShows = row.Players - rows.length;
-  const missing = noShows > 0 ? [note(`${countOf(noShows, "more person", "more people")} signed up and got DQ'd.`)] : [];
+  const missing =
+    noShows > 0 ? [note(`${countOf(noShows, "more person", "more people")} signed up and got DQ'd.`)] : [];
   openPopup(row.Event, opener, ...missing, table(rows));
 }

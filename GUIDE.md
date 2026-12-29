@@ -1,13 +1,13 @@
-# Building a site for a tournament series
+# Building a site for a tournament series or a city
 
 This makes a site like the ones for [Monday Night SmashBall](https://monday-night-smashball.vercel.app)
 and [UB Smash](https://ub-smash.vercel.app): one page for the series, with entrants over time,
 who wins, characters, head-to-heads and every bracket listed. You also get all of it as Excel files.
 
-There are two ways to do it. `start.py` does one series with one command, and it's the one most people want. The second
-half of this guide is for following several series, or a whole city, on one site.
+There are two ways to do it. `start.py` does one series or one city with one command, and it's the one most people want.
+The second half of this guide is for a site that picks out certain series or covers several places.
 
-# One series, one command
+# One series or city, one command
 
 ## 1. Download it
 
@@ -52,14 +52,25 @@ Use the series' name as it is on start.gg, without the number:
 python start.py "Monday Night SmashBall"
 ```
 
-It finds every tournament with that in its name, pulls the brackets, works out the numbers and opens the site in your
+For every series in a city, give it the city and add `--city`:
+
+```
+python start.py "Buffalo, NY" --city
+```
+
+That looks for every tournament within 25 miles, whatever it's called. Each series gets its own page, with a page that
+compares them. It looks the city up on OpenStreetMap and says where it found it, so add the state or country if it's the
+wrong one. `--radius=40mi` looks further. A big city can take hours the first time. If one series comes out as two pages,
+put its names under `[series_names]` in `config.toml` and run it again.
+
+A series' name finds every tournament with that in its name, pulls the brackets, works out the numbers and opens the site in your
 browser. start.gg only allows 80 requests a minute, so the first run is slow: Monday Night SmashBall (187 tournaments,
 254 brackets) took 30 minutes when timed on Dec 23, 2026. You can stop it with Ctrl+C, and the next run carries on
 from there.
 
 Run the same command again whenever you want the new results. It re-searches and re-checks the map places, so a big
 series took 8 minutes the second time on Dec 23, 2026 - but it only re-pulled 2 brackets, the ones under 14 days old.
-On Windows, double-clicking `run-series.bat` in this folder does the same thing.
+On Windows, double-clicking `run-series.bat` in this folder does the same thing, and asks for the name.
 
 | When | Command |
 | --- | --- |
@@ -135,9 +146,9 @@ Change the files in the main folder, since each run copies `site/` over the seri
 - **The design:** `DESIGN` in `site/design.js`. `"new"` is what you get to begin with: a band of color across the top and
   big numbers, like the two sites at the start of this guide. `"classic"` has every card in a box.
 - **Your links:** `LINKS` in `site/design.js`, for a Discord, Twitch, YouTube, X or Instagram. They go at the top with
-  their logos. Any other site works too, without a logo.
+  their logos, and a Twitch channel that's streaming says **Live now**. Any other site works too, without a logo.
 - **Clips:** `CLIPS` in `site/design.js` takes links to Twitch clips, YouTube videos and X posts. They play in a window on
-  the site. With none there, there is no Clips button.
+  the site. Step 9 finds them on your Twitch channel by itself. With no clips at all there is no Clips button.
 - **Cards:** `site/layout.js` lists them in order. Move a line to move a card, or delete it to hide one.
 - **Text:** `site/words.js`.
 - **Colors and fonts:** `site/theme.css`. Each game has one `--game` color, and the rest are mixed from it. White words
@@ -145,10 +156,11 @@ Change the files in the main folder, since each run copies `site/` over the seri
 - **Another game:** the list starts out as Smash and Rivals of Aether. For anything else, put its number in `games`
   under `[scraper]` in `config.toml`.
 - **A tournament that shouldn't be there, or one that's missing:** put its start.gg link in `skip`
-  under `[scraper]`, or in `add` under `[one_series]`.
-- **Time zone:** `time_zone` under `[site]`.
+  under `[scraper]`, or in `add` under `[follow]`.
+- **Time zone:** the site uses the one most of the tournaments are in. `time_zone` under `[site]` picks another.
 - **Wrapped:** a recap of the year shows by itself from December 16 through January 10, once a year has 8 events and 100
-  sets. To hide it, delete its line in `site/layout.js`.
+  sets. For a series at a college, put `"academic"` in `years` under `[wrapped]` in `config.toml`, and set the day your
+  school year starts. That one shows from May 16 through May 31. All of those dates and numbers are in the same place.
 - **One person showing up as two:** `people.toml`.
 
 ## 7. Keep it fresh
@@ -175,12 +187,31 @@ you already have. Leave it off to get new ones first.
 
 - `view.bat` shows the site, `update.bat` gets new results, `put-online.bat` uploads it, and `every-morning.bat` keeps it
   updated. On a Mac or Linux, use the `.sh` ones.
-- `config.toml` is already set to your series, under `[one_series]`, so `python start.py` needs no name there.
+- `config.toml` is already set to your series or city, under `[follow]`, so `python start.py` needs no name there.
 - `put-online` needs a command under `[deploy]` first, from step 5.
 - Its first update asks for your token and takes as long as the first pull did. To skip the wait, copy the `data` folder
   from `my-series/monday-night-smashball/` into it. Don't give that folder to anyone else or put it online.
 - From then on, change the files in that folder and not in this one. Running `--output` again stops if it's there already,
   so it can't write over your changes.
+
+## 9. Find clips by itself
+
+Every update can look on your Twitch channel for clips people made at your events, and put the most viewed ones behind the
+Clips button. It needs a free key from Twitch:
+
+1. Log in at [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) and press **Register Your Application**. Twitch
+   wants two-factor login turned on first.
+2. Give it any name, put `http://localhost` as the redirect, and pick **Website Integration**.
+3. Open it, copy the Client ID, press **New Secret**, and add both to `.env`, on lines of their own:
+
+```
+TWITCH_CLIENT_ID=your id here
+TWITCH_CLIENT_SECRET=your secret here
+```
+
+Then put your channel in `twitch` under `[clips]` in `config.toml`, like `["your-channel"]`, and run it again. It takes
+clips from the day of an event and the day after. Nobody checks them before they show, so look through them now and then,
+and put the link of any you don't want in `HIDDEN_CLIPS` in `site/design.js`.
 
 ## If it doesn't work
 
@@ -192,7 +223,7 @@ you already have. Leave it off to get new ones first.
 - **Tournaments that aren't yours**: look at the Tournaments sheet to see which, then use `--near` or `skip`.
 - **Access is denied on an .xlsx**: it's open in Excel. Close it and run it again.
 
-# Several series, or a whole city
+# Certain series, or several places
 
 This way everything comes from `config.toml`, and the results go in `data/` and `site/` in the main folder. This repo's
 own `config.toml` follows series around upstate New York, so change `[[areas]]` and `[series_names]` before you run it.
@@ -238,7 +269,7 @@ The games pulled in are `[scraper] games`; the numbers for the common ones are w
 
 A series needs `series_min` (2) tournaments for a page of its own. Smaller ones land together on the
 Misc. events page, and the Compare series page holds the series with their own pages. To have nothing
-but one series, put its name in `names` under `[one_series]` instead, and the areas aren't used.
+but one series, or one city, put its name in `names` under `[follow]` instead, and the areas aren't used.
 
 ## 3. Fix the names it gets wrong
 
@@ -276,9 +307,9 @@ Two players who are really one person (a typed-in entry, or a new account) are f
 `site/layout.js` lists every card in order, by section. Delete a line to hide a card, or move it to put the card
 somewhere else, then reload the page. A card with nothing to show for the view picked is left off that view anyway.
 
-**Wrapped**, the recap of each year, is there all year in the page files, but the site only shows it from
-December 16 through January 10. If it's missing in between, the year has fewer than 8 events or 100 sets
-for the picks showing.
+**Wrapped**, the recap of each year, is there all year in the page files, but the site only shows it on the days under
+`[wrapped]` in `config.toml`. If it's missing on those days, the year has fewer than 8 events or 100 sets for the picks
+showing.
 
 Hiding a card doesn't take its numbers out of the Excel files. For that, put its name in `leave_out` under `[cards]` in
 `config.toml` and run the update. The note above that line says what happens without the three lists behind the clicks.

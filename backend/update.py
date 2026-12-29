@@ -8,6 +8,7 @@ import subprocess
 import sys
 from datetime import datetime
 
+import clips
 import preview
 import scrape
 import stats
@@ -23,6 +24,7 @@ def update(scrape_args):
     scrape.main(scrape_args)
     data = tables.load()
     workbook.save(data)
+    clips.update(set(data.events.date))
     stats.main(data)
     print(f"Update finished {datetime.now():%Y-%m-%d %H:%M}")
     return data

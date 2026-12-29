@@ -106,9 +106,7 @@ export function totalsOf(name, events, players) {
       people.add(person);
     }
   }
-  const average = events.length
-    ? Math.round((entrants / events.length) * 10) / 10
-    : 0;
+  const average = events.length ? Math.round((entrants / events.length) * 10) / 10 : 0;
   return {
     Series: name,
     "Series link": events[0]?.["Series link"] ?? null,
@@ -205,9 +203,7 @@ export function charactersIn(games) {
     counts.set(winner, (counts.get(winner) || 0) + 1);
     counts.set(loser, (counts.get(loser) || 0) + 1);
   }
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || compare(a[0], b[0]))
-    .map((entry) => entry[0]);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || compare(a[0], b[0])).map((entry) => entry[0]);
 }
 
 // one character's record against every other character it played, most played first
@@ -246,9 +242,7 @@ export function sharesByYear(rows) {
     character.picks += row.Selections;
     character.shares.set(row.Year, row["Share %"]);
   }
-  const ordered = [...characters.entries()].sort(
-    (a, b) => b[1].picks - a[1].picks || compare(a[0], b[0]),
-  );
+  const ordered = [...characters.entries()].sort((a, b) => b[1].picks - a[1].picks || compare(a[0], b[0]));
   return ordered.map(([name, { shares }]) => {
     const line = { Character: name };
     for (const year of years) line[`${year} %`] = shares.get(year) ?? 0;
@@ -284,14 +278,17 @@ export function countOf(number, one, many = `${one}s`) {
   return `${number.toLocaleString("en-US")} ${number === 1 ? one : many}`;
 }
 
-// the year Wrapped is about on this day, or null when it isn't showing. it runs from december 16
-// through january 10, and january's days are still about the year that just ended
-export function wrappedYear(now, timeZone) {
+// the year Wrapped is about on this day, or null when it isn't showing. shows is its first and last day, like 12-16 to
+// 01-10, and starts is the day its years start. a year goes by when it started, so may of 2026 is in the 2025 school year
+export function wrappedYear(now, timeZone, shows = "12-16 to 01-10", starts = "01-01") {
   // sweden writes its dates like 2026-12-16
-  const [year, month, day] = new Date(now).toLocaleDateString("sv-SE", { timeZone }).split("-").map(Number);
-  if (month === 12 && day >= 16) return year;
-  if (month === 1 && day <= 10) return year - 1;
-  return null;
+  const today = new Date(now).toLocaleDateString("sv-SE", { timeZone });
+  const [year, day] = [Number(today.slice(0, 4)), today.slice(5)];
+  const [first, last] = shows.split(" to ");
+  const showing = first <= last ? day >= first && day <= last : day >= first || day <= last;
+  if (!showing) return null;
+  const opened = day >= first ? year : year - 1;
+  return first >= starts ? opened : opened - 1;
 }
 
 // a Wrapped award's row as a few words: the player, both players in a pair, or an event's day
@@ -318,11 +315,11 @@ export function wrappedWinners(rows) {
 }
 
 // how a year's average compares with the year before's, or nothing without one
-export function comparedToLastYear({ Year: year, Average: average, "Average before": before }) {
+export function comparedToLastYear({ Average: average, "Average before": before, "Label before": lastYear }) {
   if (before == null) return "";
   const change = average - before;
-  if (!change) return `, the same as ${year - 1}`;
-  return `, ${Math.abs(change)} ${change > 0 ? "more" : "fewer"} than ${year - 1}`;
+  if (!change) return `, the same as ${lastYear}`;
+  return `, ${Math.abs(change)} ${change > 0 ? "more" : "fewer"} than ${lastYear}`;
 }
 
 // whether an event that started then is over. start.gg's end times are often left blank, so it gets 6 hours
@@ -343,6 +340,14 @@ const CLIP_PLAYERS = {
   ],
   X: [/^https:\/\/(?:x|twitter)\.com\/\w+\/status\/(\d+)/, (id) => `https://twitter.com/i/videos/tweet/${id}`],
 };
+
+// the clips in the order they play: the picked ones marked first, the ones found on Twitch, then the other picked ones
+export function clipOrder(picked, found, hidden) {
+  const rest = found
+    .map(({ Title, Link }) => ({ title: Title, url: Link }))
+    .filter(({ url }) => !hidden.includes(url) && !picked.some((clip) => clip.url === url));
+  return [...picked.filter((clip) => clip.first), ...rest, ...picked.filter((clip) => !clip.first)];
+}
 
 // the site a clip is on and the address that plays it, or null for a link that can't play here
 export function clipPlayer(url, host) {

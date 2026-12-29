@@ -112,30 +112,57 @@ input[type="search"] {
   vertical-align: -2px;
   fill: currentcolor;
 }
-#clips-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font-size: inherit;
-  text-decoration: underline;
+.live-now {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  background: #c8102e;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
 }
-.clip iframe {
-  display: block;
-  width: min(768px, calc(92vw - 32px));
+#clips-button {
+  padding: 3px 10px;
+  font-weight: 700;
+}
+
+/* as big as the screen fits, since X picks how sharp a video is by the size of its player. 190px is what's above and
+   below it */
+.popup:has(.clip) {
+  width: min(100vw - 24px, (100dvh - 190px) * 16 / 9);
+  max-width: none;
+  max-height: 100dvh;
+  margin-block: 8px;
+}
+.clip-player {
   aspect-ratio: 16 / 9;
-  max-height: 60vh;
-  border: 0;
+  margin-top: 6px;
   background: #000;
+}
+.clip-player iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 .clip-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 8px 12px;
   margin-top: 8px;
 }
-.clip-row a {
-  margin-left: auto;
+.clip-row button {
+  min-width: 56px;
+  padding: 3px;
+}
+.clip-row svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin: auto;
+  fill: currentcolor;
 }
 .picker {
   display: block;

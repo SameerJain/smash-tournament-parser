@@ -69,6 +69,13 @@ def draw_picture(totals):
             print(f"The link preview's picture wasn't made: {error}")
 
 
+def meta(kind, name, value):
+    """One tag, over more lines when it's long, the way the formatter leaves it."""
+    words = [f'{kind}="{name}"', f'content="{escape(str(value))}"']
+    line = f"<meta {' '.join(words)} />"
+    return line if len(line) <= 116 else "<meta\n      {}\n      {}\n    />".format(*words)
+
+
 def tags(description):
     properties = {
         "og:type": "website",
@@ -87,10 +94,10 @@ def tags(description):
         properties["og:image:height"] = HEIGHT
         properties["og:image:alt"] = f"{SITE_NAME}. {description}"
 
-    lines = [f"<title>{escape(SITE_NAME)}</title>", f'<meta name="description" content="{escape(description)}" />']
-    lines += [f'<meta property="{name}" content="{escape(str(value))}" />' for name, value in properties.items()]
+    lines = [f"<title>{escape(SITE_NAME)}</title>", meta("name", "description", description)]
+    lines += [meta("property", name, value) for name, value in properties.items()]
     if "og:image" in properties:
-        lines.append('<meta name="twitter:card" content="summary_large_image" />')
+        lines.append(meta("name", "twitter:card", "summary_large_image"))
     return "\n    ".join(lines)
 
 

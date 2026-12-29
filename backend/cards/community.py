@@ -82,12 +82,16 @@ def plays_elsewhere(v):
 
 
 def tos(v):
-    table = v.events.dropna(subset=["to_id"]).groupby("to_id").agg(
-        TO=("to", "first"),
-        to_link=("to_link", "first"),
-        Events=("players", "count"),
-        First=("date", "min"),
-        Latest=("date", "max"),
+    table = (
+        v.events.dropna(subset=["to_id"])
+        .groupby("to_id")
+        .agg(
+            TO=("to", "first"),
+            to_link=("to_link", "first"),
+            Events=("players", "count"),
+            First=("date", "min"),
+            Latest=("date", "max"),
+        )
     )
     table = table.rename(columns={"to_link": "TO link"})
     return table.sort_values("Events", ascending=False)

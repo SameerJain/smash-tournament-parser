@@ -333,11 +333,14 @@ function playButton(steps, box, showStep) {
   const start = () => {
     clearInterval(timer);
     play.textContent = "Pause";
-    timer = setInterval(() => {
-      const next = Math.min(Number(slider.value) + stride, lastStep);
-      if (document.contains(box)) goTo(next);
-      if (next === lastStep || !document.contains(box)) stop();
-    }, 100 / Number(speed.value));
+    timer = setInterval(
+      () => {
+        const next = Math.min(Number(slider.value) + stride, lastStep);
+        if (document.contains(box)) goTo(next);
+        if (next === lastStep || !document.contains(box)) stop();
+      },
+      100 / Number(speed.value),
+    );
   };
 
   play.addEventListener("click", () => {

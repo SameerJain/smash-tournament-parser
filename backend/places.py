@@ -11,7 +11,8 @@ import requests
 
 import startgg
 from files import read_json, write_json
-from settings import DATA, EVENTS, SITE_NAME, slugify
+from geocode import look_up
+from settings import DATA, EVENTS
 
 LOCATIONS = DATA / "locations.json"
 PLACES = DATA / "places.json"
@@ -51,21 +52,6 @@ def pull_locations():
         locations.update(startgg.locations(new_players[start : start + 50]))
         write_json(LOCATIONS, locations)
     return locations
-
-
-def look_up(place):
-    """A place's latitude and longitude, or None when OpenStreetMap has never heard of it."""
-    response = requests.get(
-        "https://nominatim.openstreetmap.org/search",
-        params={"q": place, "format": "json", "limit": 1},
-        headers={"User-Agent": slugify(SITE_NAME)},
-        timeout=30,
-    )
-    response.raise_for_status()
-    found = response.json()
-    if not found:
-        return None
-    return {"lat": float(found[0]["lat"]), "lng": float(found[0]["lon"])}
 
 
 def pull_places(locations):

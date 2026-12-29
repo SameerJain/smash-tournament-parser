@@ -9,7 +9,8 @@ export function matchupMatrix(games) {
   const box = el("div");
   followPicked(() => {
     const { names, records } = matchupRecords(games, picked, setting("Matrix characters"));
-    if (names.length < 2) return box.replaceChildren(el("p", { textContent: "Not enough reported games for a matrix." }));
+    if (names.length < 2)
+      return box.replaceChildren(el("p", { textContent: "Not enough reported games for a matrix." }));
 
     box.replaceChildren(el("div", { className: "scroll" }, matrixTable(names, records)), colorKey());
     if (picked.size) box.prepend(note(`Showing ${[...picked].join(", ")}.`));

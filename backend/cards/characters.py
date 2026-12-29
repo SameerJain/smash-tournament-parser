@@ -54,9 +54,7 @@ def characters_by_year(v):
     """Each character's share of a year's picks."""
     date_of = v.brackets.set_index("bracket").date
     games = v.games.assign(Year=v.games.bracket.map(date_of).str[:4].astype(int))
-    table = games.groupby(["Year", "character"]).agg(
-        Selections=("game", "size"), Players=("person", "nunique")
-    )
+    table = games.groupby(["Year", "character"]).agg(Selections=("game", "size"), Players=("person", "nunique"))
     table = table.rename_axis(["Year", "Character"]).reset_index()
     that_year = table.groupby("Year").Selections.transform("sum")
     table["Share %"] = (100 * table.Selections / that_year).round(1)

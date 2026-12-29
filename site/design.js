@@ -10,7 +10,14 @@ export const LINKS = {
   // "Twitch": "https://www.twitch.tv/your-channel",
 };
 
-// clips to watch on the site, from Twitch, YouTube or X. with none here there's no Clips button
+// clips to watch on the site, from Twitch, YouTube or X. the ones each update finds on your Twitch channel come first,
+// and these go after them. "first: true" puts one ahead of them all. with no clips there's no Clips button.
+// for the channel, see [clips] in config.toml
 export const CLIPS = [
-  // { title: "Game 5, last stock", url: "https://www.twitch.tv/your-channel/clip/TheClipsName" },
+  // { title: "Game 5, last stock", url: "https://www.twitch.tv/your-channel/clip/TheClipsName", first: true },
+];
+
+// links of found clips to leave out. nobody checks new ones before they show, so look through them now and then
+export const HIDDEN_CLIPS = [
+  // "https://www.twitch.tv/your-channel/clip/TheClipsName",
 ];

@@ -7,8 +7,6 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-set /p SERIES=Series name, exactly as on start.gg: 
-if "%SERIES%"=="" exit /b 1
-python -m pip install -r requirements.txt
-python start.py "%SERIES%"
+python -m pip install -q -r requirements.txt
+python start.py
 pause

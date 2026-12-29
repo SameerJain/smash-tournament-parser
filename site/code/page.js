@@ -48,8 +48,14 @@ export function redrawPicked() {
 
 // the cards that aren't simply their own sheet's rows for the view
 const SPECIAL_ROWS = {
-  Wrapped: () => rowsInView("Wrapped").filter((row) => row.Year === yearToWrap()),
-  "Every year wrapped": () => (yearToWrap() ? rowsInView("Wrapped") : []),
+  Wrapped: () => {
+    const years = yearsToWrap();
+    return rowsInView("Wrapped").filter((row) => row.Year === years[row.Kind]);
+  },
+  "Every year wrapped": () => {
+    const years = yearsToWrap();
+    return rowsInView("Wrapped").filter((row) => years[row.Kind] != null);
+  },
   // the page can be a few days old, so one that's over since comes off here
   "Next event": () => wholeSheet("Next event").filter((row) => !eventIsOver(row._starts, Date.now())),
   "By the numbers": () => wholeSheet("By the numbers"),
@@ -90,6 +96,10 @@ function remember(key, count) {
 }
 
 // this goes by today and not by when the page was made, since that can be days ago
-function yearToWrap() {
-  return wrappedYear(Date.now(), setting("Time zone"));
+function yearsToWrap() {
+  const [now, timeZone] = [Date.now(), setting("Time zone")];
+  return {
+    calendar: wrappedYear(now, timeZone, setting("Calendar Wrapped shows")),
+    academic: wrappedYear(now, timeZone, setting("Academic Wrapped shows"), setting("Academic year starts")),
+  };
 }

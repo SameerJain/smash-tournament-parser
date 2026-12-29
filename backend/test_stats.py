@@ -19,13 +19,16 @@ from types import SimpleNamespace
 from unittest import mock
 from zoneinfo import ZoneInfo
 
+import clips
 import find
 import pandas as pd
 import output
 import preview
 import schedule
+import serve
 import settings
 import stats
+import tables
 import update
 from cards import CARDS, PAGE_CARDS
 from cards.attendance import attendance, unique_players
@@ -43,7 +46,7 @@ from cards.visits import (
     visits_by_year,
 )
 from cards.winners import consistency, first_wins
-from cards.wrapped import wrapped
+from cards.wrapped import label, wrapped, years_of
 from pages import make_pages
 from ratings import pregame_chances
 from series import number_events, number_in_name
@@ -75,12 +78,8 @@ class AddedSectionsTest(unittest.TestCase):
         )
 
     def test_newcomers_count_events_not_duplicate_entries(self):
-        self.view.events = pd.DataFrame(
-            {"date": ["2023-12-01", "2024-01-01"], "series": ["S", "S"]}, index=[10, 11]
-        )
-        self.view.attendance = pd.DataFrame(
-            {"event": [10, 10, 11, 11], "person": [1, 1, 1, 2]}
-        )
+        self.view.events = pd.DataFrame({"date": ["2023-12-01", "2024-01-01"], "series": ["S", "S"]}, index=[10, 11])
+        self.view.attendance = pd.DataFrame({"event": [10, 10, 11, 11], "person": [1, 1, 1, 2]})
         result = newcomers(self.view).set_index("Year")
         self.assertEqual(result.loc[2023, "Returned"], 1)
         self.assertEqual(result.loc[2024, "Return %"], 0)
@@ -102,10 +101,7 @@ class AddedSectionsTest(unittest.TestCase):
     def test_consistency_requires_ten_main_brackets_and_deduplicates(self):
         self.view.main_placings = pd.DataFrame(
             [
-                *[
-                    {"bracket": n, "person": 1, "place": 8 if n < 8 else 9}
-                    for n in range(10)
-                ],
+                *[{"bracket": n, "person": 1, "place": 8 if n < 8 else 9} for n in range(10)],
                 {"bracket": 0, "person": 1, "place": 8},
                 *[{"bracket": n, "person": 2, "place": 1} for n in range(9)],
             ]
@@ -116,9 +112,7 @@ class AddedSectionsTest(unittest.TestCase):
         self.assertEqual(result.Events.tolist(), [10])
 
     def test_characters_by_year_takes_the_date_from_the_bracket(self):
-        self.view.brackets = pd.DataFrame(
-            {"bracket": [1, 2], "date": ["2023-05-01", "2024-06-01"]}
-        )
+        self.view.brackets = pd.DataFrame({"bracket": [1, 2], "date": ["2023-05-01", "2024-06-01"]})
         self.view.games = pd.DataFrame(
             {
                 "bracket": [1, 1, 2],
@@ -152,9 +146,7 @@ class AddedSectionsTest(unittest.TestCase):
             }
         )
         result = attendance(self.view)
-        self.assertEqual(
-            result.Date.tolist(), ["2023-12-01", "2024-01-01", "2024-02-01"]
-        )
+        self.assertEqual(result.Date.tolist(), ["2023-12-01", "2024-01-01", "2024-02-01"])
         self.assertEqual(result._distinct.tolist(), [2, 2, 3])
 
     def test_characters_reports_both_reported_share_and_all_winrates(self):
@@ -169,9 +161,7 @@ class AddedSectionsTest(unittest.TestCase):
                 "won": [True, False, False],
             }
         )
-        self.view.sets = pd.DataFrame(
-            {"set": [1, 2], "winner_score": [2, 1], "loser_score": [1, 0]}
-        )
+        self.view.sets = pd.DataFrame({"set": [1, 2], "winner_score": [2, 1], "loser_score": [1, 0]})
         result = characters(self.view)
         self.assertEqual(
             result.columns.tolist(),
@@ -208,9 +198,7 @@ class AddedSectionsTest(unittest.TestCase):
             },
             index=[20, 10],
         )
-        self.view.attendance = pd.DataFrame(
-            {"event": [10, 10, 20, 20], "person": [1, 2, 2, 3]}
-        )
+        self.view.attendance = pd.DataFrame({"event": [10, 10, 20, 20], "person": [1, 2, 2, 3]})
         result = unique_players(self.view)
         self.assertEqual(result.Event.tolist(), ["First", "Second"])
         self.assertEqual(result["Players to date"].tolist(), [2, 3])
@@ -220,9 +208,7 @@ class AddedSectionsTest(unittest.TestCase):
         self.view.events = pd.DataFrame(
             {"date": ["2024-01-01", "2023-01-01", "2023-02-01"], "series": ["S"] * 3}, index=[12, 10, 11]
         )
-        self.view.attendance = pd.DataFrame(
-            {"event": [12, 12, 10, 10, 11], "person": [1, 2, 1, 1, 1]}
-        )
+        self.view.attendance = pd.DataFrame({"event": [12, 12, 10, 10, 11], "person": [1, 2, 1, 1, 1]})
         result = visits_by_year(self.view).set_index("Year")
         self.assertEqual(result.index.tolist(), [2024, 2023])
         # player 1 came twice in 2023, so 2024 is their 3rd. player 2 is new in 2024
@@ -256,9 +242,7 @@ class AddedSectionsTest(unittest.TestCase):
         self.assertEqual(high.tolist(), [100, 53])
 
     def test_return_visits_and_events_attended_count_events_per_person(self):
-        self.view.events = pd.DataFrame(
-            {"date": ["2024-01-01"] * 3, "series": ["S"] * 3}, index=[10, 11, 12]
-        )
+        self.view.events = pd.DataFrame({"date": ["2024-01-01"] * 3, "series": ["S"] * 3}, index=[10, 11, 12])
         self.view.attendance = pd.DataFrame(
             {
                 "event": [10, 11, 12, 10, 11, 10, 10],
@@ -271,9 +255,7 @@ class AddedSectionsTest(unittest.TestCase):
             ["1st event", "2nd event", "3rd event", "5th event"],
         )
         self.assertEqual(visits.Players.tolist(), [4, 2, 1, 0])
-        self.assertEqual(
-            visits["% of first-timers"].tolist(), [100.0, 50.0, 25.0, 0.0]
-        )
+        self.assertEqual(visits["% of first-timers"].tolist(), [100.0, 50.0, 25.0, 0.0])
         self.assertTrue(pd.isna(visits.Conversion.iloc[0]))
         self.assertEqual(visits.Conversion.tolist()[1:], [50.0, 50.0, 0.0])
 
@@ -302,9 +284,7 @@ class AddedSectionsTest(unittest.TestCase):
         self.assertTrue(pd.isna(result["Retention %"].iloc[1]))
 
     def test_most_head_to_heads_counts_sets_games_and_last_met(self):
-        self.view.t.people = pd.DataFrame(
-            {"name": ["A", "B", "C"], "link": ["a", "b", "c"]}, index=[1, 2, 3]
-        )
+        self.view.t.people = pd.DataFrame({"name": ["A", "B", "C"], "link": ["a", "b", "c"]}, index=[1, 2, 3])
         self.view.brackets = pd.DataFrame(
             {
                 "bracket": [100, 101, 102],
@@ -387,7 +367,7 @@ class OneSeriesTest(unittest.TestCase):
         ]:
             patch.start()
             self.addCleanup(patch.stop)
-        settings.follow_one_series(*args)
+        settings.follow(*args)
         settings.use_folder_of(args[0][0])
 
     def test_everything_goes_in_the_series_own_folder(self):
@@ -406,6 +386,20 @@ class OneSeriesTest(unittest.TestCase):
         area = {"name": "The Den", "center": "42.8864,-78.8784", "radius": "10mi", "series": ["The Den"]}
         self.assertEqual(settings.AREAS, [area])
         self.assertEqual(settings.option("scraper", "series", None), [])
+
+    def test_a_city_keeps_every_series_around_it(self):
+        names = {"FNS": "Friday Night Smash"}
+        with mock.patch.object(
+            settings,
+            "CONFIG",
+            {**settings.CONFIG, "series_names": names, "pages": {"combined": "all", "series_min": 2}},
+        ):
+            self.follow(["Buffalo, NY"], "42.8864,-78.8784", "25mi", True)
+            # no series list, so find.py keeps them all, and each gets a page of its own
+            area = {"name": "Buffalo, NY", "center": "42.8864,-78.8784", "radius": "25mi"}
+            self.assertEqual(settings.AREAS, [area])
+            self.assertEqual(settings.CONFIG["series_names"], names)
+            self.assertEqual(settings.CONFIG["pages"], {"combined": "all", "series_min": 2})
 
     def test_names_in_other_alphabets_get_their_own_folders(self):
         self.follow(["スマバ"])
@@ -514,6 +508,20 @@ class WrappedTest(unittest.TestCase):
         table = wrapped(self.view({"2024": 10}, picks_each=20))  # exactly 100
         self.assertEqual(self.winners(table, "Top character").Name.tolist(), ["Fox", "Marth"])
 
+    def test_a_school_year_goes_over_new_year(self):
+        view = self.view({"2024": 12, "2025": 12})
+        with mock.patch.dict(settings.CONFIG, {"wrapped": {"years": ["academic", "calendar"]}}):
+            table = wrapped(view)
+        years = table.drop_duplicates(["Kind", "Year"])
+        self.assertEqual(years.Label.tolist(), ["2024–25", "2025", "2024"])  # 7 and 5 events aren't enough on their own
+        school = years.iloc[0]
+        self.assertEqual((school.Events, school._from, school._until), (12, "2024-08-01", "2025-08-01"))
+
+    def test_the_first_day_of_a_school_year_is_in_it(self):
+        dates = pd.Series(["2025-07-31", "2025-08-01", "2026-01-05"])
+        self.assertEqual(years_of(dates, "08-01").tolist(), [2024, 2025, 2025])
+        self.assertEqual(label(1999, "08-01"), "1999–00")
+
 
 class DetailSheetsTest(unittest.TestCase):
     def setUp(self):
@@ -548,19 +556,21 @@ class DetailSheetsTest(unittest.TestCase):
                 }
             ),
             placings=pd.DataFrame(columns=["bracket", "person", "place"]),
-            brackets=pd.DataFrame(
-                {"bracket": [100, 200, 900], "event": ["1-Ultimate", "2-Ultimate", "9-Melee"]}
-            ),
+            brackets=pd.DataFrame({"bracket": [100, 200, 900], "event": ["1-Ultimate", "2-Ultimate", "9-Melee"]}),
             games=pd.DataFrame(
                 {
                     "bracket": [100, 100, 100, 100, 100, 200, 200, 900, 900],
                     "game": ["g1", "g1", "g2", "g2", "g3", "g4", "g4", "g9", "g9"],
                     "character": [
-                        "Fox", "Marth",
-                        "Fox", "Random",
                         "Fox",
-                        "Fox", "Fox",
-                        "Sheik", "Peach",
+                        "Marth",
+                        "Fox",
+                        "Random",
+                        "Fox",
+                        "Fox",
+                        "Fox",
+                        "Sheik",
+                        "Peach",
                     ],
                     "won": [True, False, True, False, True, False, True, True, False],
                 }
@@ -602,9 +612,12 @@ class DoublesTest(unittest.TestCase):
         # A's old partner C, who has nobody listed with them
         placings = pd.DataFrame(
             [
-                (1, "e1", "a", 1), (1, "e1", "b", 1),
-                (1, "e2", "c", 2), (1, "e2", "d", 2),
-                (2, "e3", "b", 1), (2, "e3", "a", 1),
+                (1, "e1", "a", 1),
+                (1, "e1", "b", 1),
+                (1, "e2", "c", 2),
+                (1, "e2", "d", 2),
+                (2, "e3", "b", 1),
+                (2, "e3", "a", 1),
                 (2, "e4", "c", 2),
                 (3, "e5", "a", 1),
             ],
@@ -755,9 +768,7 @@ class RatingsTest(unittest.TestCase):
                 "loser_before": 30,
             }
         )
-        view.brackets = pd.DataFrame(
-            {"bracket": [1], "name": ["Den"], "link": ["den"], "date": ["2024-01-01"]}
-        )
+        view.brackets = pd.DataFrame({"bracket": [1], "name": ["Den"], "link": ["den"], "date": ["2024-01-01"]})
         people = pd.DataFrame({"name": ["Ann", "Bo"], "link": None}, index=["a", "b"])
         view.t = SimpleNamespace(people=people)
         result = notable_upsets(view)
@@ -831,6 +842,24 @@ class NextEventTest(unittest.TestCase):
         self.assertEqual(on_page("The Den"), ["The Den 8"])
         self.assertEqual(on_page("Misc. events"), ["Brand New Cup"])
         self.assertEqual(on_page("The Hive"), [])
+
+
+class TimeZoneTest(unittest.TestCase):
+    def zone(self, chosen, *tournaments):
+        tables.time_zone.cache_clear()
+        self.addCleanup(tables.time_zone.cache_clear)
+        with (
+            mock.patch.dict(settings.CONFIG, {"site": {"time_zone": chosen}}),
+            mock.patch.object(tables, "read_json", return_value=[{"timezone": zone} for zone in tournaments]),
+        ):
+            return str(tables.time_zone())
+
+    def test_it_is_the_one_most_tournaments_are_in_unless_config_has_one(self):
+        self.assertEqual(self.zone("", "Asia/Tokyo", "America/Chicago", "America/Chicago"), "America/Chicago")
+        self.assertEqual(self.zone("Europe/Paris", "America/Chicago"), "Europe/Paris")
+        # start.gg leaves it out sometimes, and a name nobody knows can't be used
+        self.assertEqual(self.zone("", None, None, "../../etc", "Asia/Tokyo"), "Asia/Tokyo")
+        self.assertEqual(self.zone(""), "America/New_York")
 
 
 class SheetNamesTest(unittest.TestCase):
@@ -940,7 +969,9 @@ class LinkPreviewTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(preview, "SITE", Path(folder)):
             index = Path(folder, "index.html")
             self.assertIsNone(preview.saved_tags())
-            index.write_text("<!-- link preview, a -->\n    <title>Mine</title>\n    <!-- /link preview -->\n<old>", "utf-8")
+            index.write_text(
+                "<!-- link preview, a -->\n    <title>Mine</title>\n    <!-- /link preview -->\n<old>", "utf-8"
+            )
             tags = preview.saved_tags()
             index.write_text("<!-- link preview, b -->\n<title>Theirs</title>\n<!-- /link preview -->\n<new>", "utf-8")
             preview.put_tags(tags)
@@ -958,6 +989,18 @@ def load_start_script():
     start_script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(start_script)
     return start_script
+
+
+class SecurityRulesTest(unittest.TestCase):
+    def test_the_page_and_the_local_server_have_the_same_rules(self):
+        page = (settings.ROOT / "site" / "index.html").read_text("utf-8")
+        in_page = re.search(r'http-equiv="Content-Security-Policy"\s+content="([^"]*)"', page)[1]
+        rules = {rule.strip() for rule in in_page.split(";") if rule.strip()}
+        # a page can't set this one, so hosts get it from vercel.json and _headers
+        rules.add("frame-ancestors 'none'")
+        self.assertEqual(rules, set(serve.HEADERS["Content-Security-Policy"].split("; ")))
+        for name in ["vercel.json", "_headers"]:
+            self.assertIn("frame-ancestors 'none'", (settings.ROOT / "site" / name).read_text("utf-8"))
 
 
 class ScheduleTest(unittest.TestCase):
@@ -1001,6 +1044,68 @@ class ScheduleTest(unittest.TestCase):
         self.assertEqual(run.call_args.args[0], 'host "a b" --prod')
 
 
+class ClipsTest(unittest.TestCase):
+    def clip(self, name, views, at, game="1"):
+        return {"title": name, "link": name, "view_count": views, "created_at": at, "game_id": game}
+
+    def test_only_the_events_own_clips_most_viewed_first_and_each_moment_once(self):
+        # the event is the evening of November 3 in New York
+        made = [
+            self.clip("late", 5, "2026-11-04T04:30:00Z"),
+            self.clip("same moment, fewer views", 4, "2026-11-04T04:30:20Z"),
+            self.clip("next day", 8, "2026-11-04T18:00:00Z"),
+            self.clip("another game", 90, "2026-11-04T01:00:00Z", game="2"),
+            self.clip("day before", 60, "2026-11-03T02:00:00Z"),
+            self.clip("days later", 70, "2026-11-06T18:00:00Z"),
+        ]
+        kept = clips.from_events(made, {"2026-11-03"}, {"1"})
+        self.assertEqual([clip["Title"] for clip in kept], ["next day", "late"])
+
+    def run_update(self, answer, key="hush"):
+        """What update() prints and leaves saved, with answer in place of Twitch."""
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder, "clips.json")
+            file.write_text("[1]", encoding="utf-8")
+            said = io.StringIO()
+            with (
+                mock.patch.object(clips, "CLIPS", file),
+                mock.patch.object(clips, "secret", return_value=key),
+                mock.patch.object(clips, "ask", side_effect=answer),
+                mock.patch.dict(
+                    settings.CONFIG, {"clips": {"twitch": ["https://www.twitch.tv/Den"], "games": ["Melee"]}}
+                ),
+                contextlib.redirect_stdout(said),
+            ):
+                clips.update({"2026-11-03"})
+            return said.getvalue(), file.read_text("utf-8")
+
+    def test_every_page_of_every_channel_gets_read(self):
+        def twitch(address, headers=None, method="GET", params=None, data=None):
+            what = address.rsplit("/", 1)[1]
+            if what == "token":
+                return {"access_token": "t"}
+            if what == "games":
+                return {"data": [{"id": "1"}]}
+            if what == "users":
+                self.assertEqual(params["login"], ["den"])
+                return {"data": [{"id": "7", "login": "den"}]}
+            name, more = ("b", {}) if params["after"] else ("a", {"cursor": "2"})
+            minute = "10" if params["after"] else "20"
+            made = {**self.clip(name, 1, f"2026-11-04T01:{minute}:00Z"), "id": name}
+            return {"data": [made], "pagination": more}
+
+        _, saved = self.run_update(twitch)
+        self.assertIn("https://www.twitch.tv/den/clip/a", saved)
+        self.assertIn("https://www.twitch.tv/den/clip/b", saved)
+
+    def test_no_key_or_an_error_keeps_the_last_clips_and_never_says_the_key(self):
+        said, saved = self.run_update(AssertionError("it asked"), key=None)
+        self.assertEqual(saved, "[1]")
+        said, saved = self.run_update(clips.requests.ConnectionError("hush"))
+        self.assertEqual(saved, "[1]")
+        self.assertNotIn("hush", said)
+
+
 class OutputTest(unittest.TestCase):
     def test_the_settings_follow_only_that_series_and_keep_their_notes(self):
         text = (settings.ROOT / "config.toml").read_text(encoding="utf-8")
@@ -1008,7 +1113,7 @@ class OutputTest(unittest.TestCase):
         made = output.settings_for_one(text, names, "42.8864,-78.8784", "10mi")
         config = tomllib.loads(made)
         self.assertEqual(
-            config["one_series"], {"names": names, "near": "42.8864,-78.8784", "radius": "10mi", "add": []}
+            config["follow"], {"names": names, "city": False, "near": "42.8864,-78.8784", "radius": "10mi", "add": []}
         )
         self.assertEqual(config["site"]["name"], names[0])
         self.assertNotIn("areas", config)
@@ -1019,10 +1124,10 @@ class OutputTest(unittest.TestCase):
         self.assertIn("# rows a table shows before its Show all button", made)
 
     def test_deleted_lines_and_lists_over_many_lines(self):
-        made = output.settings_for_one('[site]\n\n[one_series]\nnames = [\n  "Old",\n]\n', ["The Den"], None, "25mi")
+        made = output.settings_for_one('[site]\n\n[follow]\nnames = [\n  "Old",\n]\n', ["The Den"], "", "25mi")
         config = tomllib.loads(made)
         self.assertEqual(config["site"]["name"], "The Den")
-        self.assertEqual(config["one_series"], {"names": ["The Den"], "near": "", "radius": "25mi"})
+        self.assertEqual(config["follow"], {"names": ["The Den"], "city": False, "near": "", "radius": "25mi"})
 
     def test_the_folder_works_alone_and_has_nothing_private(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -1047,10 +1152,16 @@ class OutputTest(unittest.TestCase):
             alone = made.rename(Path(temp, "alone"))
             files = [path for path in alone.rglob("*") if path.is_file()]
             self.assertNotIn("secret", [path.read_text("utf-8", errors="replace") for path in files])
-            self.assertTrue(all((alone / f"{name}{end}").exists() for name in output.SCRIPTS for end in (".bat", ".sh")))
+            self.assertTrue(
+                all((alone / f"{name}{end}").exists() for name in output.SCRIPTS for end in (".bat", ".sh"))
+            )
             shutil.rmtree(root)
             ran = subprocess.run(
-                [sys.executable, "start.py", "--view", "--no-view"], cwd=alone, capture_output=True, text=True, check=False
+                [sys.executable, "start.py", "--view", "--no-view"],
+                cwd=alone,
+                capture_output=True,
+                text=True,
+                check=False,
             )
             self.assertEqual(ran.returncode, 0, ran.stderr)
             self.assertIn(str(alone.resolve() / "site"), ran.stdout)
@@ -1070,8 +1181,8 @@ class TokenPromptTest(unittest.TestCase):
         ):
             for typed_in, seen in [(False, True), (True, False)]:
                 with (
-                    mock.patch.object(sys, "stdin", SimpleNamespace(isatty=lambda: typed_in)),
-                    mock.patch.object(sys, "stdout", SimpleNamespace(isatty=lambda: seen)),
+                    mock.patch.object(sys, "stdin", SimpleNamespace(isatty=mock.Mock(return_value=typed_in))),
+                    mock.patch.object(sys, "stdout", SimpleNamespace(isatty=mock.Mock(return_value=seen))),
                     self.assertRaises(SystemExit),
                 ):
                     start_script.ask_for_token()

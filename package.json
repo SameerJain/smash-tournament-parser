@@ -1,4 +1,10 @@
 {
   "type": "module",
-  "private": true
+  "private": true,
+  "scripts": {
+    "format": "ruff format && npx prettier@3 --write site package.json"
+  },
+  "prettier": {
+    "printWidth": 120
+  }
 }

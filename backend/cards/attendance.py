@@ -85,9 +85,7 @@ def by_month(v):
     for number, name in enumerate(MONTHS, 1):
         players = v.events.players[month == number]
         average = round(players.mean(), 1) if len(players) else 0
-        rows.append(
-            {"Month": name, "Events": len(players), "Average": average, "Total": players.sum()}
-        )
+        rows.append({"Month": name, "Events": len(players), "Average": average, "Total": players.sum()})
     return pd.DataFrame(rows)
 
 

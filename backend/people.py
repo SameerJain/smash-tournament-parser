@@ -53,9 +53,7 @@ def same_tag_people(players):
     # an account joins an older one only if that one had stopped being used by the time it started
     accounts = sorted((p for p in players if p["user"]), key=lambda p: p["first"])
     for account in accounts:
-        earlier = next(
-            (person for person in people if person[-1]["last"] < account["first"]), None
-        )
+        earlier = next((person for person in people if person[-1]["last"] < account["first"]), None)
         if earlier:
             earlier.append(account)
         else:

@@ -11,9 +11,11 @@
 load() makes them all. To look at them yourself, python backend/workbook.py saves them as one Excel file.
 """
 
+from collections import Counter
 from datetime import datetime
+from functools import cache
 from types import SimpleNamespace
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, available_timezones
 
 import pandas as pd
 
@@ -24,7 +26,6 @@ from ratings import pregame_chances
 from series import has_words, number_events, series_key, series_name
 from settings import DATA, EVENTS, option
 
-TIME_ZONE = ZoneInfo(option("site", "time_zone", "America/New_York"))
 
 # start.gg's names for some games, and what people call them. PM and Project+ are one game here
 GAME_NAMES = {
@@ -37,6 +38,17 @@ MAIN_WORDS = has_words(option("brackets", "main", ["singles"]))
 SIDE_WORDS = has_words(option("brackets", "side", ["redemption", "amateur", "ladder"]))
 ODD_RULES = has_words(option("brackets", "odd_rules", ["squad strike", "random", "magic hat"]))
 OFF_WEEK = has_words(option("brackets", "off_week", ["off week"]))
+
+
+@cache
+def time_zone():
+    """The time zone of the site's dates: the one in config.toml, or the one most of the tournaments are in."""
+    chosen = option("site", "time_zone", "")
+    if not chosen:
+        zones = Counter(t.get("timezone") for t in read_json(DATA / "tournaments.json", []))
+        known = [zone for zone, _ in zones.most_common() if zone in available_timezones()]
+        chosen = known[0] if known else "America/New_York"
+    return ZoneInfo(chosen)
 
 
 def game_name(name):
@@ -66,7 +78,7 @@ def bracket_row(t, event, saved):
         "tournament": t["id"],
         "name": t["name"],
         "link": start_gg(t["slug"]),
-        "date": datetime.fromtimestamp(t["startAt"], TIME_ZONE).date().isoformat(),
+        "date": datetime.fromtimestamp(t["startAt"], time_zone()).date().isoformat(),
         "found_by": t["found_by"],
         "area": t.get("area"),
         "game": game_name(event["videogame"]["displayName"]),
@@ -222,9 +234,7 @@ def mark_main_brackets(brackets):
     each too, but never called that. An event without one uses its biggest singles bracket."""
     brackets["event"] = brackets.tournament.astype(str) + "-" + brackets.game
     brackets["called_singles"] = brackets.bracket_name.map(called_singles)
-    best_first = brackets[brackets.singles].sort_values(
-        ["called_singles", "entrants"], ascending=False, kind="stable"
-    )
+    best_first = brackets[brackets.singles].sort_values(["called_singles", "entrants"], ascending=False, kind="stable")
     main = best_first.drop_duplicates("event")
     brackets["main"] = brackets.bracket.isin(main.bracket)
 
@@ -276,7 +286,7 @@ def read_upcoming(tournaments, page_of):
     """The tournaments still to come, with the page each one goes on. page_of has the page for each series_key."""
     rows = []
     for t in tournaments:
-        starts = datetime.fromtimestamp(t["startAt"], TIME_ZONE)
+        starts = datetime.fromtimestamp(t["startAt"], time_zone())
         # midnight is what start.gg saves when a TO hasn't picked a time yet
         has_time = (starts.hour, starts.minute) != (0, 0)
         games = {game_name(event["videogame"]["displayName"]) for event in t["events"]}

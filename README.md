@@ -1,6 +1,6 @@
 # start.gg tournament series parser
 
-Give it the name of a Smash series and it makes that series a website: who won, who shows up, head-to-heads, characters,
+Give it the name of a Smash series, or your city, and it makes that a website: who won, who shows up, head-to-heads, characters,
 and how it has grown. The results come from start.gg, and you get them all as Excel files too.
 
 ![The top of a series' site, with its year in review and totals](screenshots/page-top.jpg)
@@ -8,7 +8,7 @@ and how it has grown. The results come from start.gg, and you get them all as Ex
 [Monday Night SmashBall](https://monday-night-smashball.vercel.app) and [UB Smash](https://ub-smash.vercel.app) are two
 sites with the same kinds of stats.
 
-## Make one for your series
+## Make one for your series or city
 
 You need [Python](https://www.python.org/downloads/) 3.11 or newer. In this folder:
 
@@ -17,8 +17,14 @@ python -m pip install -r requirements.txt
 python start.py "Monday Night SmashBall"
 ```
 
+For a whole city, with a page for each series in it and one that compares them, the second line is:
+
+```
+python start.py "Buffalo, NY" --city
+```
+
 It asks for a free start.gg token the first time, gets every result, and opens the site. On Windows, double-clicking
-`run-series.bat` does the same thing. **[GUIDE.md](GUIDE.md)** goes through it step by step, from the download to putting
+`run-series.bat` does it all, and asks which of the two you want. **[GUIDE.md](GUIDE.md)** goes through it step by step, from the download to putting
 the site online. Tested on Windows and Ubuntu, not on a Mac.
 
 Add any of these to the second line:
@@ -30,6 +36,7 @@ Add any of these to the second line:
 | `--daily` | also runs again by itself every morning |
 | `--view` | opens what's already there, without asking start.gg |
 | `--near=42.8864,-78.8784` | only looks near your venue, for a name other people use too |
+| `--radius=40mi` | how far around the city or venue to look, instead of 25 miles |
 
 ### The output folder
 
@@ -42,7 +49,7 @@ output/monday-night-smashball/
   update.bat           gets new results
   put-online.bat       uploads the site
   every-morning.bat    updates it at 6 each morning from now on
-  config.toml          already set to your series
+  config.toml          already set to your series or city
   site/                the website's code and its numbers
   backend/             the code that updates it
   README.md            what each file is for
@@ -183,11 +190,12 @@ same time. Every merge is in the `Merged accounts` sheet of the workbook in `dat
 - **Newcomers and return rates** go by the first time someone shows up in the games and weeks picked, and **First
   tournament wins** by their first singles win there. It isn't about their whole career.
 - **Consistency** counts singles brackets, for players who entered at least 10.
-- **Wrapped** is a small recap of a calendar year: who won most, the most played head-to-head, the best newcomer and so
-  on, for the game and picks showing. Clicking one lists the ten that came closest. This year's opens the page, and
-  **Every year wrapped** near the bottom has them all. Both only show from December 16 through January 10, going by
-  `time_zone` in `config.toml` and the day someone opens the page. A year needs 8 events and 100 sets to get one, Top
-  character needs 100 games with one reported that year, and the Misc. events page has none.
+- **Wrapped** is a small recap of a year: who won most, the most played head-to-head, the best newcomer and so on, for
+  the game and picks showing. Clicking one lists the ten that came closest. It can go by the calendar year, the school
+  year or both. The one in season opens the page, and **Every year wrapped** near the bottom has them all. Calendar years
+  show from December 16 through January 10 and school years from May 16 through May 31, by the day someone opens the page.
+  `[wrapped]` in `config.toml` has those dates, the day a school year starts, and how much a year needs to get one: 8
+  events and 100 sets, and 100 games with a character reported for Top character. The Misc. events page has none.
 - **Next event** is the soonest tournament still to come, with any others after it. `scrape.py` looks for them on
   every update and keeps the ones run by a TO who's already in the data, since anyone can make a tournament with any
   name. Once it starts it's the current event, and it comes off the page 6 hours later. With nothing posted there's no card.
@@ -205,17 +213,19 @@ same time. Every merge is in the `Merged accounts` sheet of the workbook in `dat
 
 ## Building a site for your own series
 
-**[GUIDE.md](GUIDE.md)** walks through it: one series with `start.py`, or many with `config.toml`, then fixing the
+**[GUIDE.md](GUIDE.md)** walks through it: one series or city with `start.py`, or several places with `config.toml`, then fixing the
 names it gets wrong, switching cards off, and putting the site online.
 
 ## Changing things
 
 | To change | Open | Then |
 | --- | --- | --- |
-| This whole folder to be one series' site | `[one_series]` in `config.toml` | run `python start.py` |
+| This whole folder to be one series' or city's site | `[follow]` in `config.toml` | run `python start.py` |
+| Calendar or school years in Wrapped, and when it shows | `[wrapped]` in `config.toml` | run `python backend/update.py` |
+| The Twitch channel clips come from | `[clips]` in `config.toml` | run `python backend/update.py` |
 | Which tournaments, series names, and what gets counted | `config.toml` | run `python backend/update.py` |
 | One person who shows up as two, or two as one | `people.toml` | run `python backend/update.py` |
-| The design, your links and your clips | `site/design.js` | reload the page |
+| The design, your links, the clips you pick and the ones to hide | `site/design.js` | reload the page |
 | Which cards and sections show, their order and their names | `site/layout.js` | reload the page |
 | The notes on the cards, the view buttons' names, the text at the bottom | `site/words.js` | reload the page |
 | Colors, fonts, page width and corners | `site/theme.css` | reload the page |
@@ -247,13 +257,17 @@ cd backend && python -m unittest test_stats
 node --test site/code/logic.test.mjs
 ```
 
+`npm run format` puts all the code in one style, with [Ruff](https://docs.astral.sh/ruff/) for the Python and Prettier for
+the rest. It needs Node, and Ruff from `pip install ruff`.
+
 ## Files
 
 ```
-start.py             one series with one command, in a folder of its own
+start.py             one series or city with one command, in a folder of its own
 run-series.bat       the same, for double-clicking on Windows
 config.toml          what to pull from start.gg
-package.json         says the site's JavaScript is ES modules, for the node tests
+package.json         says the site's JavaScript is ES modules, for the node tests, and has the format command
+ruff.toml            how wide a line of Python can be
 people.toml          fixes for who's who
 backend/
   settings.py        where everything is, and the two files above
@@ -266,6 +280,8 @@ backend/
   pages.py           which pages there are: one per series, the combined page, the one-offs
   series.py          a tournament's series and number, from its name
   places.py          a profile's hometown, as place names
+  geocode.py         where a place is on a map
+  clips.py           clips people made at the events, from your Twitch channel
   cards/             every card on a page, one file per kind of card
   files.py           reading and writing the JSON and Excel files
   workbook.py        saves all the tables in one workbook in data/, for looking things up
@@ -273,7 +289,7 @@ backend/
   test_stats.py      checks on all three steps
   preview.py         what a chat shows when the site's link is posted
   update.py          runs all three steps, and the upload
-  output.py          makes a series' site a project of its own
+  output.py          makes a site a project of its own
   schedule.py        runs it every morning
   serve.py           shows the site on this computer
 data/                what start.gg sent, as it sent it (not committed)
@@ -285,12 +301,14 @@ site/
   words.js           the text on the page
   theme.css          colors, fonts and sizes
   index.html         the empty page the cards go in
+  vercel.json        security headers for Vercel, and _headers has them for Netlify and Cloudflare Pages
   code/
     app.js           starts the site and draws the header
     page.js          what's showing: the page, its numbers and the view picked
     sections.js      draws the cards in layout.js
     menu.js          the menu, and the Menu and Dark buttons
-    links.js         your links at the top, and the Clips button
+    links.js         your links at the top, with a Live now light on Twitch
+    clips.js         the Clips button and its window
     logos.js         the logos on those links
     cards/           one file per kind of card
     charts/          line charts with their play button, and bars
