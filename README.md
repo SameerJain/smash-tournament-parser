@@ -23,6 +23,7 @@ python start.py "Monday Night SmashBall"
 That pulls every result for one series, opens its site, and saves it all as Excel files in `my-series/`. It asks for a
 free start.gg token the first time. **[GUIDE.md](GUIDE.md)** goes through it from the download to putting the site online.
 Tested on Windows; Mac and Linux are untested. On Windows, double-clicking `run-series.bat` does the same thing.
+With `--deploy` it also puts the site online, and with `--daily` it runs by itself every morning.
 
 The rest of this page is about following many series at once, and how it all works.
 

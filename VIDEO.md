@@ -46,7 +46,7 @@ Times are targets. The voiceover is a first draft, so say it your own way.
 | 6. The site | 3:40–4:50 | Entrants chart, Winners, click a number to see who's behind it, matchup matrix, head-to-heads. Switch the game. Then change `"new"` to `"classic"` in `site/design.js`, run it with `--view`, and change it back. Point at `LINKS` in the same file. | "Here's your site. You can click almost any number to see who's in it. There are two designs, and one word in this file switches them. Your Discord and Twitch links go here too." |
 | 7. Excel | 4:50–5:30 | `my-series`, the series' folder, open the `.xlsx`. Go through the sheet tabs. Data → Filter, then look up one player in Placings. | "If you'd rather work in Excel, it's all here. Every tournament, placing, set and game. Turn on filters and you can look up anyone." |
 | 8. Put it online | 5:30–6:15 | Log in to Netlify, drag the `site` folder onto Netlify Drop, open the link on a phone. | "To share it, drag this one folder, site, onto Netlify Drop. Only that one. The data folder next to it stays with you. Now it has a link." |
-| 9. Updates and fixes | 6:15–6:45 | Run the same command again. Show the `--near` line as text on screen. | "After next week's event, run the same command again and it only gets what's new. If somebody else's tournaments show up because they share your name, add near, and it only looks around your venue." |
+| 9. Updates and fixes | 6:15–6:45 | Run the same command again. Show the `--near` line as text on screen. | "After next week's event, run the same command again and it only gets what's new. If somebody else's tournaments show up because they share your name, add near, and it only looks around your venue. And if you add daily, your computer runs it by itself every morning." |
 | 10. Close | 6:45–7:00 | The site again, with the GitHub link. | "The link and every command are in the description. Post your series' site in the comments." |
 
 **Commands to paste, in order**
@@ -106,12 +106,14 @@ card on the site means.
 - Double-clicking `index.html` doesn't work. `--view` does.
 - There are two designs, new and classic, with the same cards and numbers. `DESIGN` in `site/design.js` picks one, and new
   is the default. Links and clips are in that file too, and start out empty.
+- `--deploy` puts the site online with the command under `[deploy]` in `config.toml`. `--daily` runs it every morning at 6
+  on Windows, and prints a crontab line on a Mac or Linux.
 - `--view` also picks up changes to anything in `site/`, without asking start.gg.
 - The game list starts as Smash and Rivals of Aether. Other games need their number added in `config.toml`.
 
 **Don't say**
 - That it's made or approved by start.gg.
-- That it's instant, live, or updates by itself. It updates when someone runs it.
+- That it's instant or live. It updates when someone runs it, or every morning at 6 with `--daily` while that computer is on.
 - That it catches everything. It finds tournaments by name, so one with a different name needs a second name or `add`.
 - That it always knows who's who. It merges obvious duplicate accounts and lists each one in the Merged accounts sheet.
 - Any number about the demo series that isn't on the site or in the Excel file. Ask Sameer for it.

@@ -4,7 +4,9 @@
     python start.py "Friday Night Smash" "FNS Online"             a series that has gone by more than one name
     python start.py "The Den" --near=42.8864,-78.8784             only the ones within 25 miles of there
     python start.py "Friday Night Smash" --view                   opens what's already there, without start.gg
-    python start.py "Friday Night Smash" --no-view                only gets the results, for running on a schedule
+    python start.py "Friday Night Smash" --no-view                only gets the results
+    python start.py "Friday Night Smash" --deploy                 also puts it online, with [deploy] in config.toml
+    python start.py "Friday Night Smash" --daily                  also does all this by itself every morning
 
 Everything lands in my-series/, in a folder named after the series. Run it again to add what's new. It can be stopped
 at any time, and the next run carries on from there. GUIDE.md has the rest.
@@ -18,7 +20,9 @@ if sys.version_info < (3, 11):
 import argparse
 import getpass
 import os
+import shlex
 import shutil
+import subprocess
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "backend"))
@@ -33,11 +37,47 @@ def read_arguments():
     parser.add_argument("--view", action="store_true", help="open what's already there, without asking start.gg")
     parser.add_argument("--no-view", action="store_true", help="don't open the website at the end")
     parser.add_argument("--fewer", action="store_true", help="it's fine if there are fewer than last time")
+    parser.add_argument("--deploy", action="store_true", help="put the site online too, with [deploy] in config.toml")
+    parser.add_argument("--daily", action="store_true", help="run this every morning at 6 from now on")
     args = parser.parse_args()
     args.names = [name.strip() for name in args.names or [input("Series name, as it is on start.gg: ")]]
     if not all(args.names):
         parser.error("a series needs a name")
+    # without {site} it would put the main folder's site online in place of this one. better to hear it before a long pull
+    if args.deploy and "{site}" not in settings.option("deploy", "command", ""):
+        parser.error("--deploy needs a command with {site} in it, under [deploy] in config.toml. GUIDE.md has some")
     return args
+
+
+def daily_command(args):
+    """The same run again, in words for a schedule."""
+    command = [sys.executable, str(Path(__file__).resolve()), *args.names, "--no-view"]
+    if args.near:
+        command += [f"--near={args.near}", f"--radius={args.radius}"]
+    return command + ["--deploy"] * args.deploy
+
+
+def batch_file(command, log):
+    """A .cmd that runs command. Every word is quoted, since a name can have an & in it, and % is doubled for cmd."""
+    words = " ".join('"' + word.replace('"', "").replace("%", "%%") + '"' for word in command)
+    return f'@echo off\nchcp 65001 > nul\n{words} >> "{str(log).replace("%", "%%")}" 2>&1\n'
+
+
+def run_every_morning(args):
+    folder = settings.SITE.parent
+    log = folder / "update.log"
+    if os.name != "nt":
+        line = f"0 6 * * * {shlex.join(daily_command(args))} >> {shlex.quote(str(log))} 2>&1"
+        print(f"To run this every morning at 6, run crontab -e and add this line:\n{line.replace('%', chr(92) + '%')}\n")
+        return
+    script = folder / "update.cmd"
+    script.write_text(batch_file(daily_command(args), log), encoding="utf-8")
+    name = f"start.gg {folder.name}"
+    task = ["schtasks", "/Create", "/F", "/SC", "DAILY", "/ST", "06:00", "/TN", name, "/TR", f'"{script}"']
+    if subprocess.run(task, check=False).returncode:
+        raise SystemExit("Windows didn't take the schedule. What it said is above.")
+    print(f"This runs every morning at 6 while the computer is on, and writes what it did in {log}")
+    print(f'To stop it: schtasks /Delete /TN "{name}"\n')
 
 
 def ask_for_token():
@@ -85,6 +125,10 @@ def main():
     print(f"\nEvery result, in Excel:     {settings.TABLES_FILE}")
     print(f"The site's stats, in Excel: {settings.SITE_DATA}")
     print(f"The website, to put online: {settings.SITE}\n")
+    if args.deploy:
+        update.deploy()
+    if args.daily:
+        run_every_morning(args)
     if not args.no_view:
         serve.serve(port=0, open_page=True)
 

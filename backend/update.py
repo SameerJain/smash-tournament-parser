@@ -13,7 +13,7 @@ import scrape
 import stats
 import tables
 import workbook
-from settings import ROOT, option
+from settings import ROOT, SITE, option
 
 
 def update(scrape_args):
@@ -28,9 +28,16 @@ def update(scrape_args):
     return data
 
 
+def deploy():
+    command = option("deploy", "command", "").replace("{site}", f'"{SITE}"')
+    if not command:
+        return
+    print(f"Deploying: {command}", flush=True)
+    if subprocess.run(command, shell=True, cwd=ROOT, check=False).returncode:
+        raise SystemExit("The deploy command didn't work. What it said is above.")
+
+
 if __name__ == "__main__":
     preview.save(update([]))
-    command = option("deploy", "command", "")
-    if "--deploy" in sys.argv and command:
-        print(f"Deploying: {command}")
-        subprocess.run(command, shell=True, cwd=ROOT, check=True)
+    if "--deploy" in sys.argv:
+        deploy()

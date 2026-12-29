@@ -233,6 +233,6 @@ upset_fewest_sets = 10
 # ---------------------------------------------------------------- putting it online
 
 [deploy]
-# what "python backend/update.py --deploy" runs once the new pages are ready. GUIDE.md has one for each host.
-# empty does nothing
+# what --deploy runs once the new pages are ready, with start.py or backend/update.py. {site} is the site's folder.
+# GUIDE.md has one for each host. empty does nothing
 command = ""

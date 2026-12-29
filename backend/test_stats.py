@@ -6,6 +6,7 @@ import importlib.util
 import io
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -21,6 +22,7 @@ import pandas as pd
 import preview
 import settings
 import stats
+import update
 from cards import CARDS, PAGE_CARDS
 from cards.attendance import attendance, unique_players
 from cards.characters import characters, characters_by_year, likely_range
@@ -944,12 +946,58 @@ class LinkPreviewTest(unittest.TestCase):
         self.assertNotIn("og:image", self.save("https://my-series.test"))
 
 
+def load_start_script():
+    spec = importlib.util.spec_from_file_location("start_script", Path(__file__).parent.parent / "start.py")
+    start_script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(start_script)
+    return start_script
+
+
+class ScheduleTest(unittest.TestCase):
+    def arguments(self, *words, command=""):
+        with (
+            mock.patch.object(sys, "argv", ["start.py", *words]),
+            mock.patch.dict(settings.CONFIG, {"deploy": {"command": command}}),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            return load_start_script().read_arguments()
+
+    def test_the_schedule_runs_the_same_thing_again(self):
+        args = self.arguments("The Den", "Den & Co", "--near=1,-2", "--daily", "--deploy", command="host {site}")
+        command = load_start_script().daily_command(args)[2:]
+        self.assertEqual(command, ["The Den", "Den & Co", "--no-view", "--near=1,-2", "--radius=25mi", "--deploy"])
+
+    def test_deploying_one_series_needs_its_own_folder_in_the_command(self):
+        for command in ("", "npx vercel deploy site --prod"):
+            with self.assertRaises(SystemExit):
+                self.arguments("The Den", "--deploy", command=command)
+
+    @unittest.skipUnless(os.name == "nt", "a .cmd only runs on Windows")
+    def test_the_batch_file_keeps_odd_names_whole(self):
+        names = ["Den & Co", "100% Smash", "Ñoño 大会", "plain"]
+        with tempfile.TemporaryDirectory() as folder:
+            script, log = Path(folder, "update.cmd"), Path(folder, "a log.txt")
+            show = "import sys; sys.stdout.reconfigure(encoding='utf-8'); print(sys.argv[1:])"
+            script.write_text(load_start_script().batch_file([sys.executable, "-c", show, *names], log), encoding="utf-8")
+            subprocess.run([str(script)], check=True)
+            self.assertEqual(log.read_text("utf-8").strip(), str(names))
+
+    def test_deploy_fills_in_the_folder_and_says_when_it_fails(self):
+        with (
+            mock.patch.dict(settings.CONFIG, {"deploy": {"command": "host {site} --prod"}}),
+            mock.patch.object(update, "SITE", Path("a b")),
+            mock.patch.object(update.subprocess, "run", return_value=SimpleNamespace(returncode=1)) as run,
+            contextlib.redirect_stdout(io.StringIO()),
+            self.assertRaises(SystemExit),
+        ):
+            update.deploy()
+        self.assertEqual(run.call_args.args[0], 'host "a b" --prod')
+
+
 class TokenPromptTest(unittest.TestCase):
     def test_no_token_and_no_terminal_exits_instead_of_hanging(self):
         # a scheduled or redirected first run has a console to wait on forever; say so instead
-        spec = importlib.util.spec_from_file_location("start_script", Path(__file__).parent.parent / "start.py")
-        start_script = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(start_script)
+        start_script = load_start_script()
         env = {k: v for k, v in os.environ.items() if k != "STARTGG_TOKEN"}
         with (
             tempfile.TemporaryDirectory() as folder,

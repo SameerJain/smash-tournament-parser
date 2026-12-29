@@ -66,6 +66,8 @@ On Windows, double-clicking `run-series.bat` in this folder does the same thing.
 | The series has gone by more than one name. The first is the one on the site | `python start.py "UB Smash" "Smash Royale"` |
 | Other people's tournaments have the same name | `python start.py "The Den" --near=42.8864,-78.8784 --radius=25mi` |
 | You just want to open the site again | `python start.py "The Den" --view` |
+| You want it online too, once step 5 is set up | `python start.py "The Den" --deploy` |
+| You want it to run by itself every morning | `python start.py "The Den" --daily` |
 | You want the results without opening the site | `python start.py "The Den" --no-view` |
 
 For `--near`, right-click the venue on Google Maps to copy its latitude and longitude. If you already ran it without
@@ -105,6 +107,20 @@ With Vercel's command line tool it's one command, which asks a few questions the
 npx vercel deploy my-series/monday-night-smashball/site --prod
 ```
 
+To have `start.py` do that part too, put this under `[deploy]` in `config.toml`. It fills in `{site}` with the series'
+folder:
+
+```toml
+[deploy]
+command = "npx vercel deploy {site} --prod"
+```
+
+Then add `--deploy`. Do it once by hand first, so you're there for Vercel's questions:
+
+```
+python start.py "Monday Night SmashBall" --deploy
+```
+
 When the link is posted in a chat, it shows the series' name and totals. For a picture of them too, put the site's
 address in `address` under `[site]` in `config.toml`, run the script again and upload the folder again. The picture is
 made with Edge or Chrome, so one of them has to be installed.
@@ -132,11 +148,17 @@ Change the files in the main folder, since each run copies `site/` over the seri
   sets. To hide it, delete its line in `site/layout.js`.
 - **One person showing up as two:** `people.toml`.
 
-To keep it fresh on Windows, this runs it every morning at 6:
+## 7. Keep it fresh
+
+Add `--daily`, and Windows runs the same command by itself every morning at 6, while the computer is on. With `--deploy`
+too, the new results go online each time:
 
 ```
-schtasks /Create /SC DAILY /ST 06:00 /TN "My series" /TR "cmd /c cd /d \"C:\path\to\this\folder\" && python start.py \"Monday Night SmashBall\" --no-view >> update.log 2>&1"
+python start.py "Monday Night SmashBall" --deploy --daily
 ```
+
+It says how to stop it, and what each run did is in `update.log` in the series' folder. On a Mac or Linux it prints the
+line to add to your crontab instead.
 
 ## If it doesn't work
 
@@ -260,8 +282,8 @@ examples, for the command line tools of each host:
 
 ```toml
 [deploy]
-command = "npx vercel deploy site --prod"        # Vercel
-command = "npx netlify deploy --dir=site --prod"  # Netlify
+command = "npx vercel deploy {site} --prod"        # Vercel
+command = "npx netlify deploy --dir={site} --prod"  # Netlify
 ```
 
 Whichever you use, run `update.py` on a schedule so the pages stay fresh. On Windows, this runs it
