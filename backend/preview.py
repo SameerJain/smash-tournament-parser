@@ -23,8 +23,12 @@ BROWSERS = [
     "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
     "C:/Program Files/Google/Chrome/Application/chrome.exe",
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
     "google-chrome",
+    "google-chrome-stable",
     "chromium",
+    "chromium-browser",
+    "microsoft-edge",
 ]
 
 # the numbers get shrunk to about a third in a chat, so they stay big

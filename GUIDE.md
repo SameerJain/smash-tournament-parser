@@ -22,13 +22,14 @@ git clone https://github.com/SameerJain/smash-tournament-parser.git
 ```
 
 Open a terminal in the folder that has `start.py` in it. On Windows, open the folder in File Explorer, type
-`powershell` in the address bar and press Enter. Then install what it needs, once:
+`powershell` in the address bar and press Enter. On a Mac, open Terminal, type `cd` and a space, drag the folder onto the
+window and press Enter. Then install what it needs, once. On Windows:
 
 ```
 python -m pip install -r requirements.txt
 ```
 
-On a Mac or Linux, use `python3`, and make a virtual environment first if pip says the environment is externally managed:
+On a Mac or Linux, where the middle line is needed again in every new terminal:
 
 ```
 python3 -m venv .venv
@@ -70,7 +71,8 @@ from there.
 
 Run the same command again whenever you want the new results. It re-searches and re-checks the map places, so a big
 series took 8 minutes the second time on Dec 23, 2026 - but it only re-pulled 2 brackets, the ones under 14 days old.
-On Windows, double-clicking `run-series.bat` in this folder does the same thing, and asks for the name.
+On Windows, double-clicking `run-series.bat` in this folder does the same thing, and asks for the name. On a Mac
+or Linux, `sh run-series.command` does, and it installs what it needs by itself.
 
 | When | Command |
 | --- | --- |
@@ -165,15 +167,16 @@ Change the files in the main folder, since each run copies `site/` over the seri
 
 ## 7. Keep it fresh
 
-Add `--daily`, and Windows runs the same command by itself every morning at 6, while the computer is on. With `--deploy`
+Add `--daily`, and your computer runs the same command by itself every morning at 6, while it's on. With `--deploy`
 too, the new results go online each time:
 
 ```
 python start.py "Monday Night SmashBall" --deploy --daily
 ```
 
-It says how to stop it, and what each run did is in `update.log` in the series' folder. On a Mac or Linux it prints the
-line to add to your crontab instead.
+It says how to stop it, and what each run did is in `update.log` in the series' folder. It uses
+Task Scheduler on Windows, launchd on a Mac and cron on Linux. A Mac can block scheduled runs from reading Desktop,
+Documents and Downloads, so keep the project somewhere else in your home folder there.
 
 ## 8. Get the code as a project of its own
 
@@ -186,7 +189,7 @@ nothing from this folder, so you can move it, change it, put it on GitHub or giv
 you already have. Leave it off to get new ones first.
 
 - `view.bat` shows the site, `update.bat` gets new results, `put-online.bat` uploads it, and `every-morning.bat` keeps it
-  updated. On a Mac or Linux, use the `.sh` ones.
+  updated. On a Mac, double-click the `.command` ones. On Linux, run them in a terminal, like `./view.command`.
 - `config.toml` is already set to your series or city, under `[follow]`, so `python start.py` needs no name there.
 - `put-online` needs a command under `[deploy]` first, from step 5.
 - Its first update asks for your token and takes as long as the first pull did. To skip the wait, copy the `data` folder
@@ -216,6 +219,7 @@ and put the link of any you don't want in `HIDDEN_CLIPS` in `site/design.js`.
 ## If it doesn't work
 
 - **`python` isn't recognized**: install Python again with **Add python.exe to PATH** ticked, and open a new terminal.
+- **A Mac won't open a `.command` file**: it does that with downloads. Run it in Terminal with `sh` and a space before its name.
 - **It says something is missing**: run the `pip install` line from step 1.
 - **No token yet, and nobody's there to type one**: a scheduled run can't ask for it. Run the same command in a terminal once.
 - **start.gg didn't take the token**: delete `.env`, make a new token and run it again.
@@ -342,14 +346,12 @@ command = "npx vercel deploy {site} --prod --yes --project my-series --create-if
 command = "npx netlify deploy --dir={site} --prod"
 ```
 
-Whichever you use, run `update.py` on a schedule so the pages stay fresh. On Windows, this runs it
-every morning at 6 (`schtasks` task names are yours to pick):
+Whichever you use, run `update.py` on a schedule so the pages stay fresh. This runs it now and every
+morning at 6. Leave `--deploy` off if you upload the site yourself:
 
 ```
-schtasks /Create /SC DAILY /ST 06:00 /TN "start.gg parser update" /TR "cmd /c cd /d \"C:\path\to\this\folder\" && python backend\update.py >> update.log 2>&1"
+python backend/update.py --deploy --daily
 ```
-
-Put a `--deploy` in that command too if your host is one of the above.
 
 ## When something looks wrong
 

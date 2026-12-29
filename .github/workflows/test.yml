@@ -1,0 +1,43 @@
+# Runs the checks on Windows, a Mac and Linux after every push.
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+        python: ["3.11", "3.14"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -q -r requirements.txt
+      - run: python -m unittest discover -s backend
+      - run: node --test site/code/logic.test.mjs
+      # the site that's in the repo stands in for a pull, since there's no start.gg token here
+      - name: Make an output folder, schedule it, and open its site
+        run: |
+          mkdir -p my-series/the-den
+          cp -r site my-series/the-den/site
+          python start.py "The Den" --view --no-view --output --daily
+          cd output/the-den
+          if [ "$RUNNER_OS" = Windows ]; then PYTHONUNBUFFERED=1 python start.py --view > site.log 2>&1 &
+          else ./view.command > site.log 2>&1 & fi
+          for _ in $(seq 60); do grep -q "^Open http" site.log && break; sleep 1; done
+          cat site.log
+          curl -fsS "$(sed -n 's/^Open \(http[^ ]*\).*/\1/p' site.log)/data/_pages.xlsx" -o /dev/null
+      - name: The schedule is there
+        run: |
+          case "$RUNNER_OS" in
+            Windows) MSYS_NO_PATHCONV=1 schtasks /Query /TN "start.gg the-den" ;;
+            macOS) launchctl print "gui/$(id -u)/start.gg the-den" ;;
+            Linux) crontab -l | grep "# start.gg the-den" ;;
+          esac

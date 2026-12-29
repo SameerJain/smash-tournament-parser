@@ -24,8 +24,9 @@ python start.py "Buffalo, NY" --city
 ```
 
 It asks for a free start.gg token the first time, gets every result, and opens the site. On Windows, double-clicking
-`run-series.bat` does it all, and asks which of the two you want. **[GUIDE.md](GUIDE.md)** goes through it step by step, from the download to putting
-the site online. Tested on Windows and Ubuntu, not on a Mac.
+`run-series.bat` does it all, and asks which of the two you want. On a Mac or Linux, `sh run-series.command` does. **[GUIDE.md](GUIDE.md)** goes through it step by step, from the download to putting
+the site online. It works on Windows, Mac and
+Linux, and every change is [tested](https://github.com/SameerJain/smash-tournament-parser/actions) on all three.
 
 Add any of these to the second line:
 
@@ -55,7 +56,7 @@ output/monday-night-smashball/
   README.md            what each file is for
 ```
 
-Each script has a `.sh` for Mac and Linux too. Your token isn't copied, and neither is the `data/` folder start.gg's
+Each script has a `.command` for Mac and Linux too. A Mac opens it with a double-click. Your token isn't copied, and neither is the `data/` folder start.gg's
 answers go in, since that ties accounts to where people live. A folder that's already there is never written over.
 
 The rest of this page is about following many series at once, and how it all works.
@@ -111,11 +112,7 @@ python backend/serve.py     shows the site at http://127.0.0.1:4321
 The first update pulls every bracket ever run in range, which takes about two hours, because start.gg
 only allows 80 requests a minute. After that it only asks for what's new, so it takes a few minutes.
 
-To keep it up to date on Windows, this runs the update every morning at 6:
-
-```
-schtasks /Create /SC DAILY /ST 06:00 /TN "start.gg parser update" /TR "cmd /c cd /d \"C:\path\to\this\folder\" && python backend\update.py >> update.log 2>&1"
-```
+Add `--daily` to the first one, and it runs again every morning at 6, on Windows, Mac or Linux.
 
 ## How it works
 
@@ -265,6 +262,8 @@ the rest. It needs Node, and Ruff from `pip install ruff`.
 ```
 start.py             one series or city with one command, in a folder of its own
 run-series.bat       the same, for double-clicking on Windows
+run-series.command   the same, for a Mac or Linux
+.github/workflows/   runs the checks on all three systems after every push
 config.toml          what to pull from start.gg
 package.json         says the site's JavaScript is ES modules, for the node tests, and has the format command
 ruff.toml            how wide a line of Python can be

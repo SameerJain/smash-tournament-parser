@@ -102,7 +102,7 @@ card on the site means.
 **Facts you can use**
 - `python start.py "NAME"` finds past tournaments with NAME in their name, pulls their brackets, and builds the site
   and the Excel files in `my-series/<name>/`.
-- Python 3.11 or newer. Windows, Mac and Linux. Tested on Windows and Ubuntu, not on a Mac.
+- Python 3.11 or newer. Windows, Mac and Linux. Tested on all three.
 - It's free. The start.gg token is free too, lasts a year, and is shown once.
 - start.gg allows 80 requests a minute. A real run on Dec 23, 2026 found 187 Monday Night SmashBall tournaments and
   254 brackets and took 30 minutes elapsed, search included. Smaller series are faster; don't promise a number for
@@ -117,9 +117,9 @@ card on the site means.
   starts, and when each one shows.
 - With a free Twitch key, each update finds the clips people made at the events on the series' own channel.
 - `--deploy` puts the site online with the command under `[deploy]` in `config.toml`. `--daily` runs it every morning at 6
-  on Windows, and prints a crontab line on a Mac or Linux.
+  on all three.
 - `--output` makes `output/<series>/`, a project of its own with the site's code, the code that updates it, and `.bat` and
-  `.sh` scripts. It leaves out the token and the `data` folder, and never writes over a folder that's there.
+  `.command` scripts. It leaves out the token and the `data` folder, and never writes over a folder that's there.
 - `--view` also picks up changes to anything in `site/`, without asking start.gg.
 - The game list starts as Smash and Rivals of Aether. Other games need their number added in `config.toml`.
 

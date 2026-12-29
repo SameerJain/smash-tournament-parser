@@ -2,14 +2,17 @@
 
 python backend/update.py
 python backend/update.py --deploy   also runs the [deploy] command in config.toml when the site is ready
+python backend/update.py --daily    also runs again every morning at 6 from now on
 """
 
 import subprocess
 import sys
 from datetime import datetime
+from pathlib import Path
 
 import clips
 import preview
+import schedule
 import scrape
 import stats
 import tables
@@ -41,5 +44,8 @@ def deploy():
 
 if __name__ == "__main__":
     preview.save(update([]))
-    if "--deploy" in sys.argv:
+    flags = ["--deploy"] if "--deploy" in sys.argv else []
+    if flags:
         deploy()
+    if "--daily" in sys.argv:
+        schedule.every_morning([sys.executable, str(Path(__file__).resolve()), *flags])

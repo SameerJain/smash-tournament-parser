@@ -1032,6 +1032,22 @@ class ScheduleTest(unittest.TestCase):
             subprocess.run([str(script)], check=True)
             self.assertEqual(log.read_text("utf-8").strip(), str(names))
 
+    def test_the_crontab_keeps_other_lines_and_has_this_one_once(self):
+        mine = "5 4 * * * backup  # start.gg somewhere else\n"
+        with mock.patch.object(schedule, "NAME", "start.gg the-den"):
+            once = schedule.crontab_with(mine, ["python", "Den & Co", "100%"], Path("a log"), "/bin:/my bin")
+            again = schedule.crontab_with(once, ["python"], Path("log"), "/bin")
+        line = "0 6 * * * PATH='/bin:/my bin' python 'Den & Co' '100\\%' >> 'a log' 2>&1 # start.gg the-den\n"
+        self.assertEqual(once, mine + line)
+        self.assertEqual(again, mine + "0 6 * * * PATH=/bin python >> log 2>&1 # start.gg the-den\n")
+
+    @unittest.skipIf(os.name == "nt", "a crontab isn't on Windows")
+    def test_a_crontab_that_cannot_be_read_is_left_alone(self):
+        answer = SimpleNamespace(returncode=1, stdout="", stderr="permission denied")
+        with mock.patch.object(schedule.subprocess, "run", return_value=answer) as run, self.assertRaises(SystemExit):
+            schedule.on_linux(["python"])
+        self.assertEqual(run.call_count, 1)
+
     def test_deploy_fills_in_the_folder_and_says_when_it_fails(self):
         with (
             mock.patch.dict(settings.CONFIG, {"deploy": {"command": "host {site} --prod"}}),
@@ -1153,7 +1169,7 @@ class OutputTest(unittest.TestCase):
             files = [path for path in alone.rglob("*") if path.is_file()]
             self.assertNotIn("secret", [path.read_text("utf-8", errors="replace") for path in files])
             self.assertTrue(
-                all((alone / f"{name}{end}").exists() for name in output.SCRIPTS for end in (".bat", ".sh"))
+                all((alone / f"{name}{end}").exists() for name in output.SCRIPTS for end in (".bat", ".command"))
             )
             shutil.rmtree(root)
             ran = subprocess.run(

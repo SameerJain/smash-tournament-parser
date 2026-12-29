@@ -23,7 +23,7 @@ CODE = [
 ]
 NOT_CODE = shutil.ignore_patterns("__pycache__", ".*", "test_*")
 
-# what each script runs, for a double-click on Windows (.bat) and for a terminal on a Mac or Linux (.sh)
+# what each script runs, for a double-click on Windows (.bat) and on a Mac (.command). Linux runs the .command ones in a terminal
 SCRIPTS = {
     "view": ("--view", "Shows the site on this computer."),
     "update": ("--no-view", "Gets new results from start.gg."),
@@ -46,26 +46,32 @@ python start.py {options}
 pause
 """
 
-# a Mac or Linux can refuse to install packages for the whole computer, so they go in a folder here
 SH = """#!/bin/sh
 # {about}
-set -e
-cd "$(dirname "$0")"
-[ -d .venv ] || python3 -m venv .venv
-.venv/bin/python -m pip install -q -r requirements.txt
-.venv/bin/python start.py {options}
+cd "$(dirname "$0")" || exit 1
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+  echo "This needs Python 3.11 or newer. Get it at https://www.python.org/downloads/"
+  exit 1
+fi
+# a Mac or Linux can refuse to install packages for the whole computer, so they go in a folder here
+if ! .venv/bin/python -m pip --version >/dev/null 2>&1; then
+  python3 -m venv --clear .venv || exit 1
+fi
+.venv/bin/python -m pip install -q -r requirements.txt && .venv/bin/python start.py {options}
 """
 
 README = """# {title}
 
 The website for {title}, with everything that updates it. Results are from start.gg.
 
-| Double-click (Mac and Linux: run the `.sh` one) | What it does |
+| Double-click | What it does |
 | --- | --- |
 | `view.bat` | shows the site on this computer |
 | `update.bat` | gets new results from start.gg |
 | `put-online.bat` | uploads the site, once `[deploy]` in `config.toml` says where |
 | `every-morning.bat` | updates now, then again at 6 each morning. To upload each time too, run `python start.py --deploy --daily` |
+
+On a Mac, double-click the `.command` one with the same name. On Linux, run it in a terminal, like `./view.command`.
 
 They need [Python](https://www.python.org/downloads/) 3.11 or newer. The first update asks for a free start.gg token, and
 takes as long as the very first pull did, since what start.gg sent isn't in this folder.
@@ -137,7 +143,7 @@ def write(names, near, radius, city=False):
     (FOLDER / "README.md").write_text(README.format(title=SITE_NAME), encoding="utf-8")
     for name, (options, about) in SCRIPTS.items():
         (FOLDER / f"{name}.bat").write_text(BAT.format(options=options, about=about), encoding="utf-8", newline="\r\n")
-        script = FOLDER / f"{name}.sh"
+        script = FOLDER / f"{name}.command"
         script.write_text(SH.format(options=options, about=about), encoding="utf-8", newline="\n")
         script.chmod(0o755)
     print(f"The site's own project:     {FOLDER}")

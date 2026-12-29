@@ -11,7 +11,7 @@
 # what start.py --output makes, each one a project of its own
 /output/
 
-# where a .sh script puts the packages it installs
+# where a .command script puts the packages it installs
 .venv/
 
 *.log
