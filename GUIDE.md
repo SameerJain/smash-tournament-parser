@@ -15,8 +15,12 @@ commands, and tells you when it needs you, like for the token. Never paste the t
 
 ## 1. Download it
 
-You need [Python 3.11 or newer](https://www.python.org/downloads/). On Windows, if the installer has an
-**Add python.exe to PATH** box, tick it.
+The only thing you have to install yourself is [Python 3.11 or newer](https://www.python.org/downloads/). On Windows, if the
+installer has an **Add python.exe to PATH** box, tick it. To check if you already have it, type `python --version` in a
+terminal, or `python3 --version` on a Mac or Linux.
+
+You don't need Node, Git, a database or an AI tool. Node is only for putting the site online with Vercel's `--deploy`, and
+step 5 has a way without it.
 
 Then get this project. Either press **Code → Download ZIP** on
 [its GitHub page](https://github.com/SameerJain/smash-tournament-parser) and unzip it, or:

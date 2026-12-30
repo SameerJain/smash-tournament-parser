@@ -69,6 +69,13 @@
   --chart-grid: var(--line);
   --chart-band: color-mix(in srgb, var(--game) 6%, transparent); /* every other year */
 
+  /* ---- the map's pins, from the town most players are from outward */
+  --area-home: #2a78d6;
+  --area-state: #eb6834;
+  --area-country: #1baf7a;
+  --area-abroad: #eda100; /* the other country most of them are from */
+  --area-rest: #e87ba4;
+
   /* ---- bars, by what they count */
   --bar: var(--accent);
   --bar-events: #72b7b2;

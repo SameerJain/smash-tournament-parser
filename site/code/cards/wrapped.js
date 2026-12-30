@@ -24,16 +24,17 @@ const AWARDS = {
 export function thisYearWrapped(rows) {
   const name = showing.page.Kind === "compare" ? "" : `${showing.page.Page} `;
   const recaps = eachYear(rows).map((year) => {
-    const heading = el("h3", { textContent: `${name}${year[0].Label} Wrapped ` });
-    heading.append(el("small", { textContent: viewInWords() }));
-    return el("div", { className: yearClass(year[0].Year) }, heading, yearWrapped(year));
+    const { Label: label, Year: number } = year[0];
+    const heading = el("h3", {}, name, el("b", { textContent: label }), " Wrapped");
+    const only = el("p", { className: "wrapped-only", textContent: `Only ${label} · ${viewInWords()}` });
+    return el("div", { className: yearClass(number) }, heading, only, yearWrapped(year));
   });
   return el("div", {}, ...recaps);
 }
 
 export function everyYearWrapped(rows) {
   const recaps = eachYear(rows).map((year) => {
-    const heading = el("h4", { textContent: year[0].Label });
+    const heading = el("h4", {}, el("b", { textContent: year[0].Label }), " Wrapped");
     return el("div", { className: yearClass(year[0].Year) }, heading, yearWrapped(year));
   });
   return el("div", {}, ...recaps);
@@ -110,6 +111,6 @@ function yearInNumbers(row) {
   const setCount = countOf(row.Sets, `${showing.view.Game} set`);
   addFact(setCount, sets.length, (button) => openPopup(`${setCount} · ${year}`, button, table(sets)));
 
-  line.append(`${countOf(row.Average, "player")} per event${comparedToLastYear(row)}`);
+  line.append(`${row.Average} average entrants${comparedToLastYear(row)}`);
   return line;
 }

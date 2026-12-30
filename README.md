@@ -10,7 +10,21 @@ sites with the same kinds of stats.
 
 ## Make one for your series or city
 
-You need [Python](https://www.python.org/downloads/) 3.11 or newer. In this folder:
+### What you need first
+
+| | Do you need it? |
+| --- | --- |
+| [Python](https://www.python.org/downloads/) 3.11 or newer | **Yes.** It's the only thing to install by hand. On Windows, tick "Add python.exe to PATH" if its installer asks |
+| Five Python add-ons | Yes. The `pip install` line below gets them all, once |
+| A free [start.gg token](https://start.gg/admin/profile/developer) | Yes, for your own site. The example works without one |
+| Node | **No.** Only `--deploy` with Vercel uses it, and you can drag the site onto Netlify Drop instead |
+| Git, a database, a web server, an AI tool | No. "Code > Download ZIP" on GitHub is enough |
+
+Not sure if you have Python? Type `python --version` in a terminal (`python3 --version` on a Mac or Linux).
+
+### Then run it
+
+Open a terminal in this folder:
 
 ```
 python -m pip install -r requirements.txt
@@ -101,6 +115,11 @@ A series page: the entrants line with its 10-bracket average and yearly trend li
 The same page in the classic design. One line in `site/design.js` picks which one you get.
 
 ![The classic design](screenshots/classic.jpg)
+
+The map of where players are from. The colors go out from the town most of them are from, and a small town only counts
+toward its state, so a pin never points at one person's home.
+
+![The player map, with a key for its colors](screenshots/map.jpg)
 
 The matchup matrix on the Characters cards: each cell is the row character's record against the column
 character, green or red by win rate. Clicking a cell lights up its row and column.

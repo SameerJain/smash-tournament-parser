@@ -92,11 +92,17 @@ export function byWeekdayCard(rows) {
 
 // eventColumn is where an event keeps its month or weekday
 function averageBars(rows, label, eventColumn) {
-  return barList(rows, {
+  const bars = barList(rows, {
     label,
     value: "Average",
     words: (row) => `${format(row.Average)} over ${countOf(row.Events, "event")}`,
     color: "var(--bar-events)",
     onPick: (row) => filterEvents(row[label], (event) => event[eventColumn] === row[label]),
   });
+  const byAverage = rows.filter((row) => row.Events).sort((a, b) => b.Average - a.Average);
+  if (byAverage.length < 2) return bars;
+  const [biggest, quietest] = [byAverage[0], byAverage.at(-1)];
+  const bold = (row) => el("b", { textContent: row[label] });
+  const words = ["Biggest: ", bold(biggest), `, ${format(biggest.Average)} average. Quietest: `, bold(quietest)];
+  return together(el("p", {}, ...words, `, ${format(quietest.Average)}.`), bars);
 }

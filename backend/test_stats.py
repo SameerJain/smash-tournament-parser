@@ -39,7 +39,7 @@ from cards.attendance import attendance, unique_players
 from cards.characters import characters, characters_by_year, likely_range
 from cards.doubles import doubles, doubles_by_partner
 from cards.lists import character_games, event_players, next_event
-from cards.maps import usual_venues
+from cards.maps import name_areas, usual_venues
 from cards.sets import head_to_head_sets, most_head_to_heads, notable_upsets
 from cards.visits import (
     events_attended,
@@ -662,6 +662,28 @@ class DoublesTest(unittest.TestCase):
         result = doubles_by_partner(self.view).set_index("Player")
         self.assertEqual(result.Wins.to_dict(), {"Ann": 2, "Bo": 2})
         self.assertEqual(result.loc["Ann", "Won with"], "Bo (2)")
+
+
+class MapAreasTest(unittest.TestCase):
+    def test_places_are_colored_going_out_from_the_biggest_town(self):
+        spots = {
+            "Buffalo, NY, United States": {"lat": 42.89, "lng": -78.88},
+            "Amherst, NY, United States": {"lat": 42.98, "lng": -78.8},
+            "Rochester, NY, United States": {"lat": 43.16, "lng": -77.61},
+        }
+        states = {"NY, United States": 5, "OH, United States": 4, "Canada": 3, "Ontario, Canada": 3, "Japan": 4}
+        counts = collections.Counter({**dict.fromkeys(spots, 6), "Buffalo, NY, United States": 9, **states})
+        areas = name_areas(counts, spots)
+        self.assertEqual(areas["Buffalo, NY, United States"], (1, "Buffalo area"))
+        self.assertEqual(areas["Amherst, NY, United States"], (1, "Buffalo area"))
+        self.assertEqual(areas["Rochester, NY, United States"], (2, "Rest of NY"))
+        self.assertEqual(areas["NY, United States"], (2, "Rest of NY"))
+        self.assertEqual(areas["OH, United States"], (3, "Other US states"))
+        self.assertEqual(areas["Ontario, Canada"], (4, "Canada"))
+        self.assertEqual(areas["Japan"], (5, "Other countries"))
+
+    def test_a_map_with_no_towns_has_no_areas(self):
+        self.assertEqual(name_areas(collections.Counter({"NY, United States": 5}), {}), {})
 
 
 class EventNumbersTest(unittest.TestCase):

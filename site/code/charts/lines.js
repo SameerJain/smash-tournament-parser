@@ -232,7 +232,9 @@ function biggestCrowd(rows, { x, y, right }) {
   const cx = x(Date.parse(biggest.Date));
   const cy = y(biggest.Players);
   const [side, gap] = cx < right / 2 ? ["start", 9] : ["end", -9]; // the words go where there's room
-  const words = `max ${biggest.Players} · ${biggest.Date}`;
+  const room = PHONE.matches ? 14 : 40;
+  const name = biggest.Event.length > room ? `${biggest.Event.slice(0, room).trim()}…` : biggest.Event;
+  const words = `max ${biggest.Players} · ${name} (${biggest.Date})`;
   return [
     svg("circle", { cx, cy, r: 5, class: "top-dot" }),
     text(cx + gap, Math.max(12, cy + 4), words, { class: "top-words", "text-anchor": side }),

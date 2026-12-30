@@ -1,12 +1,15 @@
 """Where players are from, and where events are held."""
 
+import math
 from collections import Counter
 
 import pandas as pd
-
-from cards.shared import names_or_count
 from places import place_names
 from settings import option
+
+from cards.shared import names_or_count
+
+NEARBY = 50  # miles from the town most players are from that still count as its area
 
 
 def group_by_place(hometowns, fewest):
@@ -22,6 +25,41 @@ def group_by_place(hometowns, fewest):
     return Counter(names[i] for names, i in zip(hometowns, level))
 
 
+def miles_between(a, b):
+    lat_a, lng_a, lat_b, lng_b = (math.radians(degrees) for degrees in (a["lat"], a["lng"], b["lat"], b["lng"]))
+    cosine = math.sin(lat_a) * math.sin(lat_b) + math.cos(lat_a) * math.cos(lat_b) * math.cos(lng_a - lng_b)
+    return 3959 * math.acos(min(1, cosine))
+
+
+def name_areas(counts, spots):
+    """What each place's pin is colored by, as a number and a name, going out from the town most players are from: around
+    it, the rest of its state, the rest of its country, the other country most of them are from, and everywhere else."""
+    towns = [place for place, _ in counts.most_common() if place.count(", ") == 2 and spots.get(place)]
+    if not towns:
+        return {}
+    town, state, country = towns[0].split(", ")
+    abroad = Counter()
+    for place, players in counts.items():
+        abroad[place.split(", ")[-1]] += players
+    del abroad[country]
+    neighbor = abroad.most_common(1)[0][0] if abroad else None
+
+    areas = {}
+    for place in counts:
+        names = place.split(", ")
+        if place in towns and miles_between(spots[place], spots[towns[0]]) <= NEARBY:
+            areas[place] = (1, f"{town} area")
+        elif names[-2:] == [state, country]:
+            areas[place] = (2, f"Rest of {state}")
+        elif names[-1] == country:
+            areas[place] = (3, "Other US states" if country == "United States" else f"Rest of {country}")
+        elif names[-1] == neighbor:
+            areas[place] = (4, neighbor)
+        else:
+            areas[place] = (5, "Other countries")
+    return areas
+
+
 def people_map(v):
     """How many players are from each place, from their start.gg profiles."""
     accounts = v.t.people.user.reindex(v.attendance.person.unique()).dropna()
@@ -33,6 +71,7 @@ def people_map(v):
     states_with_a_town = {place.split(", ", 1)[1] for place in counts if place.count(", ") == 2}
     us_states = {names[-2] for names in hometowns if len(names) > 1 and names[-1] == "United States"}
     countries = {names[-1] for names in hometowns}
+    areas = name_areas(counts, v.t.places)
 
     rows = []
     for place, players in counts.most_common():
@@ -40,12 +79,15 @@ def people_map(v):
         if not spot:
             continue
         label = place.replace(", United States", "")
+        color, area = areas.get(place, (1, None))
         rows.append(
             {
                 "Place": f"Rest of {label}" if place in states_with_a_town else label,
                 "Players": players,
                 "_lat": spot["lat"],
                 "_lng": spot["lng"],
+                "_color": color,
+                "_area": area,
                 "_town": place.count(", ") == 2,
                 "_states": len(us_states),
                 "_countries": len(countries),

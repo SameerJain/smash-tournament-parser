@@ -69,6 +69,12 @@ function isShown(column) {
   return !VIEW_COLUMNS.includes(column) && !column.startsWith("_") && !/ (link|icon)$/.test(column);
 }
 
+// 2026-12-29 with a bold year, so a list of dates is quicker to scan
+function boldYear(date) {
+  const [year, ...rest] = format(date).split("-");
+  return el("span", {}, el("b", { textContent: year }), rest.map((part) => `-${part}`).join(""));
+}
+
 function cell(row, column, pick) {
   const value = row[column];
   const td = el("td");
@@ -84,6 +90,11 @@ function cell(row, column, pick) {
 
   const picture = icon(row[`${column} icon`]);
   if (picture) td.append(picture);
-  td.append(link(format(value), row[`${column} link`]));
+  const url = row[`${column} link`];
+  td.append(DAY_COLUMNS.includes(column) && !url ? boldYear(value) : link(format(value), url));
+  if (column === "Year" && value === new Date().getFullYear()) {
+    td.className = "day";
+    td.append(" ", el("small", { textContent: "so far" }));
+  }
   return td;
 }

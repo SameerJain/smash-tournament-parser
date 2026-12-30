@@ -8,6 +8,18 @@ description: Makes, changes, updates or puts online a stats website for a start.
 The person may never have used a terminal. Do every step you can yourself, say what you're doing in plain words, and ask
 one question at a time. `GUIDE.md` has every command and setting, so read the part you need and don't guess an option.
 
+## How to walk them through it
+
+- Start by saying what's coming, in one short message: "Five steps: pick your series, get your computer ready, get a free
+  key from start.gg, pull the results, pick how it looks. I do most of it." Then say which step you're on as you go.
+- One question at a time, with two to four choices to click if your tool can show them. Put the usual one first and say it's
+  the usual one. "I'm not sure" is always fine, and then you pick.
+- Show, don't describe. Open the example site before they've set anything up, and show pictures or the real page when they
+  choose a look.
+- When they have to do something themselves, give the exact clicks, one at a time, say what they'll see when it worked, and
+  wait for them. Check it yourself before you go on.
+- When something fails, say what it means in one plain sentence and fix it. Don't paste an error at them.
+
 They're in charge. The steps below are the usual order, not a script: start wherever they are, skip what they don't want, and
 stop or undo something when they say so. Everything here is a command or a short file they could use without you, so if they'd
 rather do it themselves, tell them which one. If they ask for something that isn't here, do that. "Make it purple", "only show 2026",
@@ -24,8 +36,6 @@ rather do it themselves, tell them which one. If they ask for something that isn
 
 ## 1. Find out what they want
 
-If they only want to look first, `python start.py --example` opens a site with made-up players, without a token.
-
 Ask whether it's for one series, a whole city or one tournament, and its name. For a series, use the name as it is on start.gg without the
 number, and ask if it has gone by other names. For a city, get the state or country too, and how far around it
 to look. For one tournament, get its start.gg link.
@@ -34,12 +44,21 @@ If this folder's `config.toml` has a name under `[follow]`, it's one site alread
 
 ## 2. Get the computer ready
 
-Check for Python 3.11 or newer. If it's missing, send them to https://www.python.org/downloads/ and, on Windows, tell them to
-tick **Add python.exe to PATH** if the installer has that box. Then install what it needs:
+Python 3.11 or newer is the only thing they may have to install. They don't need Node, Git, a database or a paid account, so
+tell them that. Check with `python --version`, or `python3 --version` on a Mac or Linux. If it's missing or older:
+
+1. They open https://www.python.org/downloads/ and press the yellow download button.
+2. They run it. On Windows, they tick **Add python.exe to PATH** if the installer has that box.
+3. A terminal that was already open can't see it, so open a new one and check the version again.
+
+Then install its add-ons yourself:
 
 - Windows: `python -m pip install -r requirements.txt`
 - Mac or Linux: `python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements.txt`. Use
   `.venv/bin/python` in place of `python` everywhere below.
+
+Now show them what they'll get: `python start.py --example`, in the background, opens a site with made-up players in a few
+seconds. Ask what they like and what they'd leave out, and remember it for step 5.
 
 ## 3. The start.gg token
 
@@ -70,7 +89,9 @@ address it prints. It stays up while that runs.
 
 ## 5. Make it theirs
 
-These are the easy ones. Offer them, and change only what they pick:
+Let them pick with their eyes. Show `screenshots/page-top.jpg` and `screenshots/classic.jpg` and ask which design, then
+`screenshots/themes.jpg` and ask which color. Put their pick on their own site, open it, and ask if they want to try another.
+Then go through these one at a time, and change only what they want:
 
 | They want | Change | Then run |
 | --- | --- | --- |

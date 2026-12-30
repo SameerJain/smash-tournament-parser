@@ -366,14 +366,17 @@ button.tile:hover b {
 }
 .year-panel :is(h3, h4) {
   margin: 0;
-  color: var(--accent);
   font-size: clamp(30px, 4vw, 44px);
   font-weight: 700;
   font-stretch: 70%;
   line-height: 1;
 }
-.year-panel h3 small {
-  font-stretch: 100%;
+.year-panel :is(h3, h4) b {
+  color: var(--accent);
+}
+.wrapped-only {
+  margin: 6px 0;
+  font-weight: 600;
 }
 .wrapped-year {
   margin: 8px 0;
