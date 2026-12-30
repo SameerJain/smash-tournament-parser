@@ -1,12 +1,16 @@
 ---
 name: make-my-site
-description: Makes, changes, updates or puts online a stats website for a start.gg tournament series or city with this project, doing the technical parts for someone who doesn't code. Use when they ask for a site for their weekly or city, want to change how theirs looks, add clips, links or Wrapped, fix a wrong name, or get it online.
+description: Makes, changes, updates or puts online a stats website for a start.gg tournament series or city with this project, doing the technical parts for someone who doesn't code. Use when they ask for a site for their weekly or city, want to change how theirs looks, add clips, links or Wrapped, fix a wrong name, get it online, or anything else about their site in their own words.
 ---
 
 # Make someone's tournament site for them
 
 The person may never have used a terminal. Do every step you can yourself, say what you're doing in plain words, and ask
 one question at a time. `GUIDE.md` has every command and setting, so read the part you need and don't guess an option.
+
+They're in charge. The steps below are the usual order, not a script: start wherever they are, skip what they don't want, and
+stop or undo something when they say so. If they ask for something that isn't here, do that. "Make it purple", "only show 2026",
+"add a card for our crew battles" and "just run the command, no questions" are all fine.
 
 ## Rules
 
@@ -60,7 +64,7 @@ address it prints. It stays up while that runs.
 
 ## 5. Make it theirs
 
-Offer these, and change only what they pick:
+These are the easy ones. Offer them, and change only what they pick:
 
 | They want | Change | Then run |
 | --- | --- | --- |
@@ -70,6 +74,10 @@ Offer these, and change only what they pick:
 | Wrapped by school year, or on other days | `[wrapped]` in `config.toml` | without `--view` |
 | Clips found on their Twitch channel | `[clips]` in `config.toml`, and the key in step 9 of `GUIDE.md`. They put it in `.env` themselves | without `--view` |
 | One person who shows up as two | `people.toml` | without `--view` |
+
+For anything else, `README.md` says what every file does. A new card is a function in `backend/cards/` and a line in
+`site/layout.js`, and `GUIDE.md` has the steps. Make the smallest change that does it, tell them in a sentence what you changed,
+and run the checks in `README.md` when it was code. If start.gg doesn't have what they want to show, say so.
 
 Look at the page yourself after a change if you can open a browser.
 

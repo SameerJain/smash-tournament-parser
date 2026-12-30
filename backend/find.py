@@ -51,9 +51,9 @@ def online_from_local_tos(tournaments, when="past"):
 
 
 def with_name(name, when="past"):
-    print(f"Searching for {name}")
-    # start.gg's name search is loose, so this keeps only real matches
-    found = startgg.search_tournaments({"name": name}, when)
+    print(f"Searching for {name}, which takes a minute")
+    # one word finds more than this name, so this keeps only real matches
+    found = startgg.search_tournaments({"name": startgg.rarest_word(name)}, when)
     return [t for t in found if name.lower() in t["name"].lower()]
 
 

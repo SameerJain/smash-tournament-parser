@@ -917,6 +917,16 @@ class SearchWindowsTest(unittest.TestCase):
         widest = max(before - after for after, before in calls)
         self.assertLessEqual(widest, 366 * 86400)
 
+    def test_a_name_is_searched_by_its_rarest_word(self):
+        totals = {"Monday": 4102, "SmashBall": 217, "#": 0}
+
+        def fake(query, variables):
+            return {"tournaments": {"pageInfo": {"total": totals.get(variables["filter"]["name"], 0)}}}
+
+        with mock.patch.object(find.startgg, "ask", fake):
+            self.assertEqual(find.startgg.rarest_word("Monday SmashBall #"), "SmashBall")
+            self.assertEqual(find.startgg.rarest_word("大会"), "大会")
+
     def test_upcoming_search_is_one_window(self):
         calls = []
 

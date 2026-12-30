@@ -125,7 +125,6 @@ def search_tournaments(search, when="past"):
     if "afterDate" in search or "beforeDate" in search:
         return ask_all_pages(query, {"filter": search}, ["tournaments"], per_page=100)
 
-    # a name search is loose (Monday Night SmashBall matches 16,000 tournaments that only share a word), and
     # start.gg turns down any page past its 10,000th entry, so the search runs a year at a time
     now = int(time.time())
     if when == "upcoming":
@@ -148,6 +147,21 @@ def search_tournaments(search, when="past"):
                 seen.add(tournament["id"])
                 found.append(tournament)
     return found
+
+
+def rarest_word(name):
+    """The word of a name that the fewest tournaments have. start.gg's name search takes any one word, so all of Monday
+    Night SmashBall goes through 15,000 tournaments, and just SmashBall finds the same ones in 200."""
+    query = """
+        query ($filter: TournamentPageFilter!) {
+            tournaments(query: { perPage: 1, filter: $filter }) { pageInfo { total } }
+        }"""
+    totals = {}
+    for word in dict.fromkeys(name.split()):
+        filters = {"past": True, "videogameIds": GAMES, "name": word}
+        totals[word] = ask(query, {"filter": filters})["tournaments"]["pageInfo"]["total"]
+    # none at all means start.gg can't search for it, like a lone # or a word in Japanese
+    return min((word for word in totals if totals[word]), key=totals.get, default=name)
 
 
 def tournaments_run_by(user_id, when="past"):
