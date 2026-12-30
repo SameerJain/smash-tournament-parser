@@ -1,5 +1,5 @@
 # Everything about your site, top to bottom: what it's called, which tournaments it follows, and what its pages show.
-# Change anything here and run: python backend/update.py
+# After changing something, run your start.py command again without --view.
 #
 # Most people only change these:
 #   [site]       the site's name, its sentence and its web address
@@ -39,7 +39,7 @@ time_zone = ""
 # 3. One series, or one city, and nothing else. With a name in "names", this whole folder is that site, and the areas
 #    and [scraper] series and add aren't used. "python start.py" then needs no name after it.
 [follow]
-# the series' name, and then any others it has gone by, like ["UB Smash", "Smash Royale"]. for a city, just the city
+# the series' name, and then any others it has gone by, like ["Friday Night Smash", "FNS"]. for a city, just the city
 names = []
 # true for every tournament near there whatever it's called, with a page for each series
 city = false
@@ -50,64 +50,12 @@ radius = "25mi"
 add = []
 
 # the list of pages goes in the order the areas are in here
-[[areas]]
-name = "Buffalo"
-center = "42.8864,-78.8784"
-radius = "25mi"
-series = [
-  "Monday Night Smash",
-  "SmashBall", # one holiday party has only this in its name
-  "UB Smash",
-  "Smash Club - DOUBLES",
-  "Smash Royale",
-  "UB Esports",
-  "UB Playing Melee",
-  "Melee at UB",
-  "Melee @ UB",
-  "Buffalo Smash Space Program",
-]
-
-[[areas]]
-name = "Syracuse"
-center = "43.0481,-76.1474"
-radius = "25mi"
-series = ["Orange Crate", "Runback Wednesday", "Smash at LTL", "Kombat Cuse"]
-
-[[areas]]
-name = "Ithaca and Elmira"
-center = "42.4440,-76.5019"
-radius = "35mi"
-series = ["Cornell SSB", "The Smash Lab", "City of Mash"]
-
-[[areas]]
-name = "Binghamton"
-center = "42.0987,-75.9180"
-radius = "25mi"
-series = ["Hype Waves", "Bearcat Brawl", "Binghamton eSports"]
-
-[[areas]]
-name = "Oneonta"
-center = "42.4529,-75.0638"
-radius = "15mi"
-series = ["Enter the Lair"]
-
-[[areas]]
-name = "Albany and Troy"
-center = "42.6526,-73.7562"
-radius = "25mi"
-series = ["Immortal Fight Night", "CR Clash", "RPI"]
-
-[[areas]]
-name = "Watertown"
-center = "43.9748,-75.9108"
-radius = "15mi"
-series = ["Nook Knockout"]
-
-[[areas]]
-name = "Potsdam and Canton"
-center = "44.6698,-74.9813"
-radius = "20mi"
-series = ["CU in Bracket", "Top Blastzone"]
+# an area for each place. take the # off these lines and make them yours, or copy them for another place:
+# [[areas]]
+# name = "Springfield"
+# center = "39.7990,-89.6440"
+# radius = "25mi"
+# series = ["Friday Night Smash", "The Den"]
 
 
 [scraper]
@@ -126,7 +74,7 @@ series = [
 ]
 
 # single tournaments to pull in or leave out, by their start.gg link
-add = ["https://www.start.gg/tournament/ub-esports-online-smash-week-1-fall-2020"]
+add = []
 skip = []
 
 # an online tournament has no address, so no area finds it. they turn up through the TOs who run them instead: anyone
@@ -150,30 +98,12 @@ seconds_between_requests = 1.1
 # Smash. When that comes out wrong, fix it here: any tournament with the words on the left in its name goes in the
 # series on the right. The first line that fits is the one that counts.
 [series_names]
-"RPI" = "RPI Smash"
-"Monday Night Smash" = "Monday Night SmashBall"
-"SmashBall" = "Monday Night SmashBall"
-# one club under many names since 2019, so it's one series here
-"UB Smash" = "UB Smash"
-"Smash Royale" = "UB Smash"
-"UB Esports" = "UB Smash"
-"UB Playing Melee" = "UB Smash"
-"Melee at UB" = "UB Smash"
-"Melee @ UB" = "UB Smash"
-"Smash Club - DOUBLES" = "UB Smash"
-"Buffalo Smash Space Program" = "Buffalo Smash Space Program"
-"Smash at LTL" = "Smash at LTL"
-"Orange Crate" = "Orange Crate"
-"Cornell SSB" = "Cornell Smash"
-"City of Mash" = "City of Mash"
-"Hype Waves" = "Hype Waves"
-"Enter the Lair" = "Enter the Lair"
-"Immortal Fight Night" = "Immortal Fight Night"
-"CR Clash" = "CR Clash"
+# "FNS" = "Friday Night Smash"
+# "Friday Night Smash" = "Friday Night Smash"
 
 # The sentence under a series' name at the top of its page. One without a line here gets a plain one.
 [about]
-"UB Smash" = "The University at Buffalo's Smash club, under every name it has had since 2019."
+# "Friday Night Smash" = "Every Friday at the library since 2019."
 
 [brackets]
 # One tournament can have many brackets. The main one, which decides who won and who made top 8, is the biggest with
@@ -188,15 +118,7 @@ odd_rules = [
 ]
 
 # a tournament with one of these in its name is an off week, and the site can show on and off weeks apart
-off_week = [
-  "off week",
-  # UB's theme nights
-  "ultimate doubles", "club - doubles", "doubles edition", "randittos", "stupid rule", "items", "squad", "anything goes",
-  "arcadian", "almost legal stages", "home stage advantage", "spooky singles", "fall opener", "battle for the buffalo",
-  "farewell corey & james",
-  # and the ones whose names don't say so
-  "winter 2021 online #12", "winter 2021 online #13", "club #16 fall 2022", "club #18 fall semester", "club #20 (offline",
-]
+off_week = ["off week", "doubles edition", "squad strike", "arcadian", "random"]
 
 
 # ---------------------------------------------------------------- which pages there are
