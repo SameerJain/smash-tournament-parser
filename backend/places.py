@@ -12,6 +12,7 @@ import requests
 import startgg
 from files import read_json, write_json
 from geocode import look_up
+from progress import note, track
 from settings import DATA, EVENTS
 
 LOCATIONS = DATA / "locations.json"
@@ -47,8 +48,7 @@ def pull_locations():
     """Asks about the players it hasn't asked about before, 50 at a time."""
     locations = read_json(LOCATIONS, {})
     new_players = sorted(everyone_with_an_account() - locations.keys())
-    for start in range(0, len(new_players), 50):
-        print(f"Locations {start + 1} of {len(new_players)}")
+    for start in track(range(0, len(new_players), 50), "Where players are from", lambda start: ""):
         locations.update(startgg.locations(new_players[start : start + 50]))
         write_json(LOCATIONS, locations)
     return locations
@@ -62,14 +62,12 @@ def pull_places(locations):
         names.update(place_names(location))
 
     missing = sorted(names - places.keys())
-    for i, name in enumerate(missing):
-        if i % 50 == 0:
-            print(f"Places {i + 1} of {len(missing)}")
+    for i, name in enumerate(track(missing, "Places on the map", lambda name: "")):
         time.sleep(1)  # OpenStreetMap allows one request a second
         try:
             places[name] = look_up(name)
         except (requests.RequestException, ValueError):
             # usually it's asking us to slow down, so the next update looks up the rest
-            print(f"  OpenStreetMap stopped answering with {len(missing) - i} places left")
+            note(f"  OpenStreetMap stopped answering with {len(missing) - i} places left")
             return
         write_json(PLACES, places)

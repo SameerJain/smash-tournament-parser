@@ -10,8 +10,8 @@ it. If you're the AI, read "For the AI" first, then `GUIDE.md`, which is what th
 - **Length:** about 15 minutes, landscape, 1080p or higher. It covers everything, so chapters matter.
 - **Demo series:** Monday Night SmashBall. It's Buffalo's weekly and has about 190 tournaments, so the charts look full.
 - **What a viewer leaves with:** their own site online, updating by itself, and the Excel file next to it.
-- **Two ways through it:** let an AI tool do it (scene 3), or type the commands (scenes 4 to 6). Say early that either one
-  is fine and both end up with the same site.
+- **By hand first:** scenes 2 to 14 do everything without AI. Scene 15 shows the AI tool, which runs the same commands and
+  changes the same files.
 
 **Titles to pick from**
 1. Make a stats website for your weekly or your whole city (free)
@@ -42,7 +42,7 @@ film both on any other day:
 - [ ] Make a Twitch key the same way for scene 10, and run it once so there are clips.
 - [ ] Log in to Netlify, and to Vercel with `npx vercel login`, before scene 13.
 - [ ] Use a new project name for the upload. Never `monday-night-smashball` or `ub-smash`, since that replaces the live site.
-- [ ] Try scene 3 once in the AI tool you'll use, so you know what it asks.
+- [ ] Try scene 15 once in the AI tool you'll use, so you know what it asks.
 
 **Screen**
 - [ ] Terminal font at 20 or more. Browser at 125%. Notifications off. Close other tabs.
@@ -61,28 +61,31 @@ Times are targets. The voiceover is a first draft, so say it your own way.
 | --- | --- | --- | --- |
 | 1. Hook | 0:00–0:35 | The finished site. Press Play on the entrants chart and let the totals count up. Flash the matchup matrix, the map, Wrapped and a clip. Cut to the city site's list of series. | "This is every result from a Smash weekly that's run since 2023. Who won, who showed up, every head-to-head. This one's a whole city. It's free, and you can make one for your scene today." |
 | 2. Download | 0:35–1:30 | GitHub, **Code → Download ZIP**, unzip. Then python.org, with **Add python.exe to PATH** circled if the installer has it. Text on screen: works on Windows, Mac and Linux. | "Download the project and unzip it. Then get Python, and on Windows tick this box, because most problems come from skipping it. This works on a Mac and Linux too." |
-| 3. The easy way: let an AI do it | 1:30–2:50 | Open the folder in Claude Code. Type "make a site for my weekly". It asks for the series, opens the token file, and starts the run. Show `/make-my-site` as text. Blur the token file. | "If you're not technical, start here. The project comes with instructions for AI tools. Open the folder in one, say what you want, and it does the typing. It'll ask a few questions, and it'll tell you when it needs you, like for the token. Paste that in the file it opens and never in the chat. If you don't use AI, or you just want to see how it works, keep watching." |
-| 4. Token and install | 2:50–3:50 | start.gg Developer Settings, **Create new token**, blurred. Then the terminal: `powershell` in the address bar on Windows, `cd` and drag the folder in on a Mac. Run the install line. Mac and Linux lines as text on screen. | "start.gg needs to know who's asking, so make a free token. Copy it now, because it only shows once. It works like a password, so don't share it. Now open a terminal in the folder and paste this line. You only do that once." |
-| 5. One series | 3:50–5:05 | Run the command, paste the token. Let a few "Bracket 12 of 254" lines go by, then speed it up with a clock in the corner. The site opens by itself. Then the `run-series.bat` double-click, and the second-name and `--near` lines as text. | "Type python start.py and your series' name in quotes, spelled like it is on start.gg, without the number. The first run is slow, because start.gg only allows 80 requests a minute. A big weekly took about half an hour. If you stop it, it picks up where it left off. If your series changed names, put the old one after it. If somebody else uses your name, add near and it only looks around your venue. Or skip all that and double-click this." |
-| 6. A whole city | 5:05–5:50 | Run the `--city` line, show where it says it found the city, then cut to the finished one. Open the series list, then **Compare series**: tick a few and press Play. Show two pages for one series and the `[series_names]` line that joins them. | "Now the whole city. Type the city and add city. Every series around it gets its own page, whatever it's called, and this page puts them side by side. If one series comes out as two, one line here joins them." |
-| 7. Tour of the site | 5:50–7:50 | In menu order: By the numbers, the game and week buttons, Entrants, Map of where people are from, Newcomers and Retention, Winners, Characters and the matchup matrix, head-to-heads, Notable upsets, Doubles, Every event. Click a number to see who's behind it. Finish on a phone, then in dark. | "You can click almost any number to see who's in it. Entrants over time. Where people travel from, and it never points at one person. How many new players came back. Who wins. Every character and every matchup. The most played rivalries, and the upsets nobody saw coming. Switch the game up here and it all changes. It works on a phone, and there's a dark mode." |
-| 8. Wrapped | 7:50–8:35 | The calendar recap, then the school-year one. Click an award for the ten that came closest. Then `[wrapped]` in `config.toml`: `years`, `academic_year_starts` and the days each one shows. | "At the end of the year it makes a Wrapped. Most wins, best newcomer, the most played set. If your series is at a college, it can go by the school year too. You pick when your year starts and when each one shows up." |
-| 9. Make it yours | 8:35–9:55 | `site/design.js`: `"new"` to `"classic"` and back, then a Discord and Twitch link, with **Live now** on the page. `site/layout.js`: delete one line and move another. `site/theme.css`: change one `--game` color. Run with `--view` each time. Show the list at the top of `config.toml`. | "Everything you'd want to change is in a few small files, and each one says how to use it. Two designs, one word switches them. Your links go here, and Twitch lights up when you're live. Delete a line to hide a card. Change this one color and the page follows. Then run it with view, which takes seconds because it doesn't ask start.gg again." |
-| 10. Clips | 9:55–10:55 | Open the **Clips** window and use the arrows. Add one clip in `CLIPS`. Then the Twitch console, **Register Your Application**, the two lines in `.env` (blurred), and the channel under `[clips]`. Show `HIDDEN_CLIPS`. | "This plays clips right on the site. You can paste links from Twitch, YouTube or X. Or give it a free Twitch key and your channel, and it finds the clips people made at your events. Nobody checks those first, so look through them, and hide one by pasting its link here." |
-| 11. Excel and fixes | 10:55–11:40 | `my-series`, the series' folder, open the `.xlsx`. Go through the sheet tabs. Data → Filter, then look up one player in Placings. Then `people.toml`. | "If you'd rather work in Excel, it's all here. Every tournament, placing, set and game. Turn on filters and you can look up anyone. If one person shows up as two, you fix that in this file." |
-| 12. A folder of your own | 11:40–12:25 | Run it with `--view --output`. Open the folder: `site`, `backend`, the README and the scripts. Double-click `view.bat`, then show the `.command` ones on a Mac. | "Add output and you get the whole website as its own folder. The code, the updater, and scripts you can double-click. Put it on GitHub or hand it to whoever runs your series. The AI instructions are in there too." |
-| 13. Put it online | 12:25–13:25 | Drag the `site` folder onto Netlify Drop and open the link on a phone. Then `[deploy]` in `config.toml` and `--deploy`. Post the link in Discord to show the preview. | "To share it, drag this one folder, site, onto Netlify Drop. Only that one. The data folder next to it stays with you. Or put your host's command here once, and add deploy from then on. Pick a new name, because it replaces whatever has that name already." |
-| 14. Keep it fresh | 13:25–14:05 | Run it with `--deploy --daily`. Show the line that says how to stop it, then `update.log`. | "After next week's event, run the same command and it only gets what's new. Or add daily, and your computer does it every morning at 6, as long as it's on. This works on Windows, Mac and Linux." |
-| 15. Close | 14:05–14:30 | The site again, with the GitHub link. | "The link and every command are in the description. Post your scene's site in the comments, I want to see them." |
+| 3. See it first | 1:30–2:10 | A terminal in the folder: `powershell` in the address bar on Windows, `cd` and drag the folder in on a Mac. Run the install line, then `python start.py --example`. The site opens. Mac and Linux lines as text on screen. | "Open a terminal in the folder. That's just a window you type commands in. Paste this line once to install what it needs. Then run the example. This is what you'll end up with. These players are made up, so nothing here needs an account yet." |
+| 4. Token | 2:10–3:10 | start.gg Developer Settings, **Create new token**, blurred. | "For your own series, start.gg needs to know who's asking, so make a free token. Copy it now, because it only shows once. It works like a password, so don't share it." |
+| 5. One series | 3:10–4:25 | Run the command, paste the token. Zoom in on the bar and its time left, then speed it up with a clock in the corner. The site opens by itself. Then the `run-series.bat` double-click, and the second-name and `--near` lines as text. | "Type python start.py and your series' name in quotes, spelled like it is on start.gg, without the number. The first run is slow, because start.gg only allows 80 requests a minute. A weekly with 255 brackets took 19 minutes, and this tells you how long is left. If you stop it, it picks up where it left off. If your series changed names, put the old one after it. If somebody else uses your name, add near and your city, and it only looks around there. Or skip all that and double-click this." |
+| 6. A whole city | 4:25–5:10 | Run the `--city` line with `--radius=40mi`, show where it says it found the city, then cut to the finished one. Open the series list, then **Compare series**: tick a few and press Play. Show two pages for one series and the `[series_names]` line that joins them. Then one tournament by its link. | "Now the whole city. Type the city and add city. Every series around it gets its own page, whatever it's called, and this page puts them side by side. Radius is how far out it looks. If one series comes out as two, one line here joins them. And if you only want one tournament, give it the link." |
+| 7. Tour of the site | 5:10–7:10 | In menu order: By the numbers, the game and week buttons, Entrants, Map of where people are from, Newcomers and Retention, Winners, Characters and the matchup matrix, head-to-heads, Notable upsets, Doubles, Every event. Click a number to see who's behind it. Finish on a phone, then in dark. | "You can click almost any number to see who's in it. Entrants over time. Where people travel from, and it never points at one person. How many new players came back. Who wins. Every character and every matchup. The most played rivalries, and the upsets nobody saw coming. Switch the game up here and it all changes. It works on a phone, and there's a dark mode." |
+| 8. Wrapped | 7:10–7:55 | The calendar recap, then the school-year one. Click an award for the ten that came closest. Then `[wrapped]` in `config.toml`: `years`, `academic_year_starts` and the days each one shows. | "At the end of the year it makes a Wrapped. Most wins, best newcomer, the most played set. If your series is at a college, it can go by the school year too. You pick when your year starts and when each one shows up." |
+| 9. Make it yours | 7:55–9:15 | `site/design.js`: `"new"` to `"classic"` and back, a few of the themes, then a Discord and Twitch link, with **Live now** on the page. `site/layout.js`: delete one line and move another. `site/theme.css`: change one `--game` color. Run with `--view` each time. Show the list at the top of `config.toml`. | "Everything you'd want to change is in a few small files, and each one says how to use it. Two designs, one word switches them. Eight themes, same thing. Your links go here, and Twitch lights up when you're live. Delete a line to hide a card. Change this one color and the page follows. Then run it with view, which takes seconds because it doesn't ask start.gg again." |
+| 10. Clips | 9:15–10:15 | Open the **Clips** window and use the arrows. Add one clip in `CLIPS`. Then the Twitch console, **Register Your Application**, the two lines in `.env` (blurred), and the channel under `[clips]`. Show `HIDDEN_CLIPS`. | "This plays clips right on the site. You can paste links from Twitch, YouTube or X. Or give it a free Twitch key and your channel, and it finds the clips people made at your events. Nobody checks those first, so look through them, and hide one by pasting its link here." |
+| 11. Excel and fixes | 10:15–11:00 | `my-series`, the series' folder, open the `.xlsx`. Go through the sheet tabs. Data → Filter, then look up one player in Placings. Then `people.toml`. | "If you'd rather work in Excel, it's all here. Every tournament, placing, set and game. Turn on filters and you can look up anyone. If one person shows up as two, you fix that in this file." |
+| 12. A folder of your own | 11:00–11:45 | Run it with `--view --output`. Open the folder: `site`, `backend`, the README and the scripts. Double-click `view.bat`, then show the `.command` ones on a Mac. | "Add output and you get the whole website as its own folder. The code, the updater, and scripts you can double-click. Put it on GitHub or hand it to whoever runs your series. The AI instructions are in there too." |
+| 13. Put it online | 11:45–12:45 | Drag the `site` folder onto Netlify Drop and open the link on a phone. Then `[deploy]` in `config.toml` and `--deploy`. Post the link in Discord to show the preview. | "To share it, drag this one folder, site, onto Netlify Drop. Only that one. The data folder next to it stays with you. Or put your host's command here once, and add deploy from then on. Pick a new name, because it replaces whatever has that name already." |
+| 14. Keep it fresh | 12:45–13:25 | Run it with `--deploy --daily`. Show the line that says how to stop it, then `update.log`. | "After next week's event, run the same command and it only gets what's new. Or add daily, and your computer does it every morning at 6, as long as it's on. This works on Windows, Mac and Linux." |
+| 15. If you'd rather not type | 13:25–14:20 | Open the folder in Claude Code. Type "make a site for my weekly". It asks for the series, opens the token file, and starts the run. Then ask for something in plain words, like "make it purple and hide the TOs card". Blur the token file. | "Everything so far you can do on your own. If you'd rather not, the project comes with instructions for AI tools. Open the folder in one and say what you want. All it does is run these same commands and change these same files, and you can ask for anything in your own words. Paste the token in the file it opens and never in the chat." |
+| 16. Close | 14:20–14:45 | The site again, with the GitHub link. | "The link and every command are in the description. Post your scene's site in the comments, I want to see them." |
 
 **Commands to paste, in order**
 
 ```
 python -m pip install -r requirements.txt
+python start.py --example
 python start.py "Monday Night SmashBall"
 python start.py "UB Smash" "Smash Royale"
-python start.py "The Den" --near=42.8864,-78.8784 --radius=25mi
-python start.py "Buffalo, NY" --city
+python start.py "The Den" --near="Buffalo, NY" --radius=25mi
+python start.py "Buffalo, NY" --city --radius=40mi
+python start.py https://start.gg/tournament/the-den-12
 python start.py "Monday Night SmashBall" --view
 python start.py "Monday Night SmashBall" --view --output
 python start.py "Monday Night SmashBall" --deploy
@@ -98,12 +101,12 @@ python -m pip install -r requirements.txt
 ```
 
 **Editing notes**
-- Zoom in on the address bar in scene 4, the prompt in scene 5, the one line that changes in scenes 8 to 10, and the folder
+- Zoom in on the address bar in scene 3, the prompt in scene 5, the one line that changes in scenes 8 to 10, and the folder
   names in scenes 12 and 13. Those are the places a beginner gets lost.
 - Show every command as text on screen for at least 4 seconds.
 - Say on screen when the footage is sped up.
 - Chapters go at the start of each scene.
-- If it runs long, scenes 11 and 12 can lose the most. Don't cut 2, 4 or 13, or people get stuck.
+- If it runs long, scenes 11 and 12 can lose the most. Don't cut 2, 3, 4 or 13, or people get stuck.
 
 ## Description to post
 
@@ -120,13 +123,14 @@ Not technical? Open the folder in an AI coding tool and say "make a site for my 
 
 Commands:
 python -m pip install -r requirements.txt
+python start.py --example
 python start.py "Your Series Name"
 
 For every series in your city:
-python start.py "Your City, State" --city
+python start.py "Your City, State" --city --radius=25mi
 
 If other tournaments share your series' name:
-python start.py "Your Series Name" --near=LATITUDE,LONGITUDE
+python start.py "Your Series Name" --near="Your City, State"
 
 Don't share your .env file, and only upload the site folder.
 ```
@@ -143,16 +147,19 @@ card on the site means.
 **Facts you can use**
 - `python start.py "NAME"` finds past tournaments with NAME in their name, pulls their brackets, and builds the site
   and the Excel files in `my-series/<name>/`.
+- `python start.py --example` shows a site with made-up players in seconds, without a token.
+- A tournament's start.gg link in place of a name makes a site of only that one.
 - Python 3.11 or newer. Windows, Mac and Linux. Tested on all three.
 - It's free. The start.gg token is free too, lasts a year, and is shown once.
-- start.gg allows 80 requests a minute. A real run on Dec 23, 2026 found 187 Monday Night SmashBall tournaments and
-  254 brackets and took 30 minutes elapsed, search included. Smaller series are faster; don't promise a number for
+- start.gg allows 80 requests a minute. A real run on Dec 29, 2026 found 188 Monday Night SmashBall tournaments and
+  255 brackets and took 19 minutes, search included. A bar shows how long is left. Smaller series are faster; don't promise a number for
   someone else's series.
 - The site is plain files with no server or database, so any static host works.
 - Double-clicking `index.html` doesn't work. `--view` does.
 - There are two designs, new and classic, with the same cards and numbers. `DESIGN` in `site/design.js` picks one, and new
-  is the default. Links and clips are in that file too, and start out empty.
-- `python start.py "CITY" --city` finds every tournament within 25 miles of a city and gives each series a page, with one
+  is the default. `THEME` under it takes blue, green, teal, purple, red, orange, black or paper, and
+  empty gives each game its own color. Links and clips are in that file too, and start out empty.
+- `python start.py "CITY" --city` finds every tournament within 25 miles of a city, or within `--radius`, and gives each series a page, with one
   that compares them. A full pull of a city hasn't been timed, so don't give a number.
 - Wrapped is a recap of a year. `[wrapped]` in `config.toml` picks calendar years, school years or both, when a school year
   starts, and when each one shows.
@@ -185,7 +192,7 @@ here. If a command changes in `GUIDE.md`, change it in the scenes, the paste lis
 
 **Still up to Sameer**
 - Voiceover or talking to camera, and which editor.
-- Which small series to use if scene 5 runs in full, and which AI tool to show in scene 3.
+- Which small series to use if scene 5 runs in full, and which AI tool to show in scene 15.
 - Whether to make a vertical cut. If so, use scenes 1, 5 and 7 in under 45 seconds.
 
 **A prompt to start with**

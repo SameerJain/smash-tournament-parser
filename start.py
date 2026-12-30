@@ -1,9 +1,12 @@
 """Gets every result of one start.gg tournament series, or of a whole city, as a website and Excel files.
 
+    python start.py --example                                     a site with made-up players, to look around without a token
     python start.py "Friday Night Smash"
     python start.py "Friday Night Smash" "FNS Online"             a series that has gone by more than one name
-    python start.py "The Den" --near=42.8864,-78.8784             only the ones within 25 miles of there
+    python start.py "The Den" --near="Buffalo, NY"                only the ones within 25 miles of there
     python start.py "Buffalo, NY" --city                          every tournament around a city, with a page for each series
+    python start.py "Buffalo, NY" --city --radius=60mi            the same, from farther around. km works too
+    python start.py https://start.gg/tournament/the-den-12        one tournament
     python start.py "Friday Night Smash" --view                   opens what's already there, without start.gg
     python start.py "Friday Night Smash" --no-view                only gets the results
     python start.py "Friday Night Smash" --deploy                 also puts it online, with [deploy] in config.toml
@@ -23,6 +26,7 @@ if sys.version_info < (3, 11):
 import argparse
 import getpass
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -38,27 +42,46 @@ def read_arguments():
     parser.add_argument("--city", action="store_true", help="the name is a city, and every tournament around it counts")
     parser.add_argument(
         "--near",
-        metavar="LAT,LNG",
+        metavar="PLACE",
         default="",
-        help="only tournaments around here. a city is looked up when this is left out",
+        help="only tournaments around here: a city, or its latitude,longitude",
     )
-    parser.add_argument("--radius", default="25mi", help="how far around there to look (25mi)")
+    parser.add_argument("--radius", default="25mi", help="how far around there to look, like 40mi or 60km (25mi)")
     parser.add_argument("--view", action="store_true", help="open what's already there, without asking start.gg")
     parser.add_argument("--no-view", action="store_true", help="don't open the website at the end")
+    parser.add_argument("--example", action="store_true", help="show a site with made-up players, without a token")
     parser.add_argument("--fewer", action="store_true", help="it's fine if there are fewer than last time")
     parser.add_argument("--deploy", action="store_true", help="put the site online too, with [deploy] in config.toml")
     parser.add_argument("--daily", action="store_true", help="run this every morning at 6 from now on")
     parser.add_argument("--output", action="store_true", help="make the site a project of its own too, in output/")
     args = parser.parse_args()
+    if args.example:
+        if args.names or args.view or args.daily or args.deploy or args.output:
+            parser.error("--example goes by itself, or with --no-view")
+        args.names, args.city, args.near = ["Example City"], True, "39.799,-89.644"
     if not args.names and not settings.option("follow", "names", []):
         if not sys.stdin.isatty():
             parser.error("it needs a name")
-        print("What do you want a site for?\n  1. One series\n  2. A whole city, with every series in it")
-        args.city = args.city or input("Type 1 or 2: ").strip() == "2"
-        args.names = [input("City, like Buffalo, NY: " if args.city else "Series name, as it is on start.gg: ")]
+        print(
+            "What do you want a site for?\n  1. One series\n  2. A whole city, with every series in it\n  3. One tournament"
+        )
+        choice = "2" if args.city else input("Type 1, 2 or 3: ").strip()
+        args.city = choice == "2"
+        asks = {"2": "City, like Buffalo, NY: ", "3": "Its start.gg link: "}
+        args.names = [input(asks.get(choice, "Series name, as it is on start.gg: "))]
+        if args.city:
+            args.radius = input(f"How far around it to look (Enter for {args.radius}): ").strip() or args.radius
     args.names = [name.strip() for name in args.names]
     if not all(args.names):
         parser.error("it needs a name")
+    args.radius = args.radius.replace(" ", "").lower()
+    if args.radius.isdigit():
+        args.radius += "mi"
+    if not re.fullmatch(r"[1-9]\d*(mi|km)", args.radius):
+        parser.error("--radius takes a whole number of miles or km, like 40mi or 60km")
+    args.links = [name for name in args.names if "start.gg/" in name]
+    if args.links and (len(args.links) < len(args.names) or args.city or args.near or args.output):
+        parser.error("a tournament's link goes by itself, without a name, --city, --near or --output")
     if args.city and len(args.names) > 1:
         parser.error('--city takes one name. put quotes around it, like "Buffalo, NY"')
     if not args.names and (args.near or args.city or args.output):
@@ -67,6 +90,14 @@ def read_arguments():
     if args.deploy and "{site}" not in settings.option("deploy", "command", ""):
         parser.error("--deploy needs a command with {site} in it, under [deploy] in config.toml. GUIDE.md has some")
     return args
+
+
+def title_of(link):
+    """The Den 12, from a link with tournament/the-den-12 in it."""
+    found = re.search(r"tournament/([^/?#]+)", link)
+    if not found:
+        raise SystemExit(f"{link} isn't a tournament's link. They look like https://start.gg/tournament/the-den-12")
+    return found[1].replace("-", " ").title()
 
 
 def find_city(name):
@@ -120,12 +151,16 @@ def main():
     args = read_arguments()
     template = settings.SITE
     if args.names:
-        if args.city and not args.near and (args.output or args.daily or not args.view):
-            args.near = find_city(args.names[0])
-        settings.follow(args.names, args.near, args.radius, args.city)
-        settings.use_folder_of(args.names[0], args.city)
+        place = args.near or (args.names[0] if args.city else "")
+        # it's only needed to search, or for a later run to
+        if place and (args.output or args.daily or not args.view):
+            args.near = place if re.fullmatch(r"\s*-?[\d.]+\s*,\s*-?[\d.]+\s*", place) else find_city(place)
+        names = [title_of(link) for link in args.links] or args.names
+        settings.follow(names, args.near, args.radius, args.city, args.links)
+        settings.use_folder_of(names[0], args.city)
     try:
         # these copy the folders out of settings as they load, so they come after it's pointed at the series
+        import example
         import output
         import preview
         import schedule
@@ -136,7 +171,10 @@ def main():
 
     if args.output:
         output.check()
-    if not args.view:
+    if args.example:
+        example.make()
+        data = update.build()
+    elif not args.view:
         ask_for_token()
         data = update.update(["--fewer"] if args.fewer else [])
     elif not (settings.SITE / "index.html").exists():

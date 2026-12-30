@@ -9,7 +9,8 @@ The person may never have used a terminal. Do every step you can yourself, say w
 one question at a time. `GUIDE.md` has every command and setting, so read the part you need and don't guess an option.
 
 They're in charge. The steps below are the usual order, not a script: start wherever they are, skip what they don't want, and
-stop or undo something when they say so. If they ask for something that isn't here, do that. "Make it purple", "only show 2026",
+stop or undo something when they say so. Everything here is a command or a short file they could use without you, so if they'd
+rather do it themselves, tell them which one. If they ask for something that isn't here, do that. "Make it purple", "only show 2026",
 "add a card for our crew battles" and "just run the command, no questions" are all fine.
 
 ## Rules
@@ -23,8 +24,11 @@ stop or undo something when they say so. If they ask for something that isn't he
 
 ## 1. Find out what they want
 
-Ask whether it's for one series or a whole city, and its name. For a series, use the name as it is on start.gg without the
-number, and ask if it has gone by other names. For a city, get the state or country too.
+If they only want to look first, `python start.py --example` opens a site with made-up players, without a token.
+
+Ask whether it's for one series, a whole city or one tournament, and its name. For a series, use the name as it is on start.gg without the
+number, and ask if it has gone by other names. For a city, get the state or country too, and how far around it
+to look. For one tournament, get its start.gg link.
 
 If this folder's `config.toml` has a name under `[follow]`, it's one site already. Leave the name off every command.
 
@@ -50,10 +54,12 @@ If `.env` exists, use it as it is. The run says so if the token is missing or wr
 ## 4. Get the results
 
 Run one of these in the background, since the first one can take half an hour for a weekly and hours for a big city. It says
-which bracket it's on, so pass that along now and then. If it stops, the same command carries on from there.
+how many brackets are done, so pass that along now and then. If it stops, the same command carries on from there.
 
 - One series: `python start.py "Series Name" "Another name it had" --no-view`
-- A city: `python start.py "Buffalo, NY" --city --no-view`
+- A city: `python start.py "Buffalo, NY" --city --radius=25mi --no-view`
+- One series, only around a city: `python start.py "Series Name" --near="Buffalo, NY" --no-view`
+- One tournament: `python start.py https://start.gg/tournament/the-den-12 --no-view`
 
 Then look at what came in before you call it done. Tell them how many tournaments there are, and check the names in the
 Tournaments sheet of the Excel file in `my-series/`. If other people's tournaments are in it, use `--near`. If one series is
@@ -70,7 +76,7 @@ These are the easy ones. Offer them, and change only what they pick:
 | --- | --- | --- |
 | The new or classic look, their Discord or Twitch links, clips they picked | `site/design.js` | with `--view` |
 | Cards hidden or moved | `site/layout.js` | with `--view` |
-| Other colors | `--game` in `site/theme.css`. White words go on it, so keep it dark | with `--view` |
+| Other colors | `THEME` in `site/design.js`. For a color that isn't there, copy a theme in `site/theme.css`. White words go on it, so keep it dark | with `--view` |
 | Shorter or longer lists | `rows` under `[cards]` in `config.toml` | without `--view` |
 | Wrapped by school year, or on other days | `[wrapped]` in `config.toml` | without `--view` |
 | Clips found on their Twitch channel | `[clips]` in `config.toml`, and the key in step 9 of `GUIDE.md`. They put it in `.env` themselves | without `--view` |

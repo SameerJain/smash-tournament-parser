@@ -15,6 +15,7 @@ import places
 import startgg
 from files import read_json, write_json
 from find import TOURNAMENTS, find_tournaments, find_upcoming
+from progress import note, track
 from settings import DATA, EVENTS, option
 
 
@@ -34,7 +35,7 @@ def save_bracket(bracket_id, bracket):
     saved = read_json(file, {"standings": [], "sets": []})
     for part in ["standings", "sets"]:
         if saved[part] and not bracket[part]:
-            print(f"  start.gg sent no {part}, so the saved ones stay")
+            note(f"  start.gg sent no {part}, so the saved ones stay")
             return
     write_json(file, bracket)
 
@@ -46,13 +47,12 @@ def pull_brackets(tournaments, only=None, redo=False):
             if needs_pulling(t, event["id"], only, redo):
                 to_pull.append((t["name"], event))
 
-    for i, (tournament, event) in enumerate(to_pull, 1):
-        print(f"Bracket {i} of {len(to_pull)}: {tournament}, {event['name']}")
+    for _, event in track(to_pull, "Brackets", lambda pair: f"{pair[0]}, {pair[1]['name']}"):
         try:
             standings = startgg.standings(event["id"])
             sets = startgg.sets(event["id"])
         except RuntimeError as error:
-            print(f"  skipped, and the next update tries it again: {error}")
+            note(f"  skipped, and the next update tries it again: {error}")
             continue
         save_bracket(event["id"], {"standings": standings, "sets": sets})
 

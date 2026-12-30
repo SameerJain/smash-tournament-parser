@@ -41,11 +41,11 @@ AREAS = CONFIG.get("areas", [])
 TABLES_FILE = DATA / f"{slugify(SITE_NAME)}.xlsx"
 
 
-def follow(names, near="", radius="25mi", city=False):
+def follow(names, near="", radius="25mi", city=False, links=()):
     """Follows only this series, or everything around this city, in place of what config.toml's areas say.
 
-    names is what the series is called, and then any others it has gone by. For a city it's only the city. This has to
-    run before the other files are imported, since they copy these as they load. So does use_folder_of.
+    names is what the series is called, and then any others it has gone by. For a city it's only the city. links are the start.gg
+    links of single tournaments, to have only those. This has to run before the other files are imported, since they copy these as they load. So does use_folder_of.
     """
     global SITE_NAME, AREAS, TABLES_FILE
     title = SITE_NAME = names[0]
@@ -53,7 +53,9 @@ def follow(names, near="", radius="25mi", city=False):
     area = {"name": title, "center": near.replace(" ", ""), "radius": radius}
     AREAS = [area if city else {**area, "series": names}] if near else []
     # the main list of links to add belongs to the areas
-    CONFIG.setdefault("scraper", {}).update(series=[] if near else names, add=option("follow", "add", []))
+    CONFIG.setdefault("scraper", {}).update(
+        series=[] if near or links else names, add=list(links) or option("follow", "add", [])
+    )
     # a city has many series, so the names to fix still count there
     if not city:
         CONFIG["series_names"] = {name: title for name in names}

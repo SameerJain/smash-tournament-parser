@@ -14,25 +14,43 @@ You need [Python](https://www.python.org/downloads/) 3.11 or newer. In this fold
 
 ```
 python -m pip install -r requirements.txt
-python start.py "Monday Night SmashBall"
+python start.py --example
 ```
 
-For a whole city, with a page for each series in it and one that compares them, the second line is:
+That opens a site with made-up players, so you can look around before you have a start.gg token. Then make yours:
 
 ```
-python start.py "Buffalo, NY" --city
+python start.py "Friday Night Smash"
 ```
 
-It asks for a free start.gg token the first time, gets every result, and opens the site. On Windows, double-clicking
-`run-series.bat` does it all, and asks which of the two you want. On a Mac or Linux, `sh run-series.command` does. **[GUIDE.md](GUIDE.md)** goes through it step by step, from the download to putting
-the site online. It works on Windows, Mac and
-Linux, and every change is [tested](https://github.com/SameerJain/smash-tournament-parser/actions) on all three.
+For a whole city, with a page for each series in it and one that compares them:
 
-**Not technical?** Open this folder in an AI coding tool, like Claude Code or Codex, and say "make a site for my series". It
+```
+python start.py "Buffalo, NY" --city --radius=40mi
+```
+
+For one tournament, give it the start.gg link:
+
+```
+python start.py https://start.gg/tournament/the-den-12
+```
+
+It asks for a free start.gg token the first time, gets every result, and opens the site. A big series takes a while, so it
+says how far along it is and how long is left:
+
+```
+Brackets [########----------------] 33%  85 of 254, 13 min left  Friday Night Smash #61, Ultimate Singles
+```
+
+On Windows, double-clicking
+`run-series.bat` does it all, and asks which of these you want. On a Mac or Linux, `sh run-series.command` does. **[GUIDE.md](GUIDE.md)** goes through it step by step, from the download to
+putting the site online. It works on Windows, Mac and Linux, and every change is [tested](https://github.com/SameerJain/smash-tournament-parser/actions) on all three.
+
+You can do all of it by typing these commands and changing a few short files. **Would you rather not?** Open this folder in an AI coding tool, like Claude Code or Codex, and say "make a site for my series". It
 has [instructions](.claude/skills/make-my-site/SKILL.md) for doing the whole thing with you, and it never needs to see your
 token.
 
-Add any of these to the second line:
+Add any of these to your command:
 
 | Add | What it does |
 | --- | --- |
@@ -40,8 +58,8 @@ Add any of these to the second line:
 | `--deploy` | also puts the site online |
 | `--daily` | also runs again by itself every morning |
 | `--view` | opens what's already there, without asking start.gg |
-| `--near=42.8864,-78.8784` | only looks near your venue, for a name other people use too |
-| `--radius=40mi` | how far around the city or venue to look, instead of 25 miles |
+| `--near="Buffalo, NY"` | only looks around there, for a name other people use too. A latitude,longitude works too |
+| `--radius=40mi` | how far around the city or place to look, in miles or km, instead of 25 miles |
 
 ### The output folder
 
@@ -67,7 +85,7 @@ The rest of this page is about following many series at once, and how it all wor
 
 ## More pictures
 
-On a phone, in light and dark. The player names in this one and the one at the top are made up.
+These are all the example site, so every player in them is made up. On a phone, in light and dark:
 
 ![Three phone screens: the totals, the entrants chart in dark, and character win rates](screenshots/phone.jpg)
 
@@ -88,6 +106,11 @@ The matchup matrix on the Characters cards: each cell is the row character's rec
 character, green or red by win rate. Clicking a cell lights up its row and column.
 
 ![Matchup matrix](screenshots/matchup-matrix.jpg)
+
+The themes: green, purple, red, teal, black and paper. There are blue and orange too, and without one each game has a color
+of its own.
+
+![Six of the themes](screenshots/themes.jpg)
 
 ## Setup
 
@@ -113,8 +136,8 @@ python backend/update.py    pulls anything new from start.gg and rebuilds everyt
 python backend/serve.py     shows the site at http://127.0.0.1:4321
 ```
 
-The first update pulls every bracket ever run in range, which takes about two hours, because start.gg
-only allows 80 requests a minute. After that it only asks for what's new, so it takes a few minutes.
+The first update pulls every bracket ever run in range, which can take hours for several cities, because start.gg only
+allows 80 requests a minute. After that it only asks for what's new, so it takes a few minutes.
 
 Add `--daily` to the first one, and it runs again every morning at 6, on Windows, Mac or Linux.
 
@@ -140,7 +163,9 @@ Wrapped year. It's the default. **Classic** is the first one, with every card in
 numbers, a phone layout, and light and dark. The new one is a second stylesheet, `site/code/new-design.css`, loaded over
 the first, so there's nothing to install or build for either.
 
-`DESIGN` in `site/design.js` picks one. Your links and clips are in that file too, and both designs show them.
+`DESIGN` in `site/design.js` picks one. `THEME` under it picks the colors: blue, green, teal, purple, red, orange,
+black, or paper, which is cream with a book's letters. Leave it empty and each game has a color of its own. Your links and
+clips are in that file too, and both designs show all of it.
 
 ### How tournaments are found
 
@@ -226,7 +251,7 @@ names it gets wrong, switching cards off, and putting the site online.
 | The Twitch channel clips come from | `[clips]` in `config.toml` | run `python backend/update.py` |
 | Which tournaments, series names, and what gets counted | `config.toml` | run `python backend/update.py` |
 | One person who shows up as two, or two as one | `people.toml` | run `python backend/update.py` |
-| The design, your links, the clips you pick and the ones to hide | `site/design.js` | reload the page |
+| The design, the theme, your links, the clips you pick and the ones to hide | `site/design.js` | reload the page |
 | Which cards and sections show, their order and their names | `site/layout.js` | reload the page |
 | The notes on the cards, the view buttons' names, the text at the bottom | `site/words.js` | reload the page |
 | Colors, fonts, page width and corners | `site/theme.css` | reload the page |
@@ -276,6 +301,8 @@ people.toml          fixes for who's who
 backend/
   settings.py        where everything is, and the two files above
   startgg.py         every request to start.gg
+  progress.py        the bar that says how long is left
+  example.py         makes up the players and results --example shows
   scrape.py          step 1: finds tournaments, past and upcoming, and pulls their brackets
   people.py          who's who
   tables.py          step 2: the tables, and the workbook in data/
@@ -300,7 +327,7 @@ data/                what start.gg sent, as it sent it (not committed)
 my-series/           what start.py makes, one folder for each series (not committed)
 output/              what start.py --output makes (not committed)
 site/
-  design.js          new or classic, and your links and clips
+  design.js          new or classic, the theme, and your links and clips
   layout.js          which cards show, and in what order
   words.js           the text on the page
   theme.css          colors, fonts and sizes

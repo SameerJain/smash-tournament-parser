@@ -1,6 +1,8 @@
 /* Every color, font and size you'd want to change is in this file. style.css and the charts only use these names, so
    a change here shows up everywhere.
 
+   THEME in design.js picks a set of colors for the whole site. They are near the end of this file.
+
    To recolor a game's pages, change its one --game color. The background, cards, lines, table headings, links and
    buttons are all mixed from it, for light and dark. White words go on it, so pick a dark one. */
 
@@ -161,33 +163,95 @@
   --chart-top: #f87171;
 }
 
-/* a game close to one of those line colors swaps that one */
-:root[data-design="new"]:is([data-game="Melee"], [data-game="Rivals of Aether II"]) {
+/* a game or theme close to one of those line colors swaps that one */
+:root[data-design="new"]:is([data-game="Melee"], [data-game="Rivals of Aether II"], [data-colors="purple"]) {
   --chart-trend: #1d4ed8;
 }
-:root[data-design="new"]:is([data-game="Smash 64"], [data-game="Rivals of Aether"]) {
+:root[data-design="new"]:is(
+    [data-game="Smash 64"],
+    [data-game="Rivals of Aether"],
+    [data-colors="red"],
+    [data-colors="orange"],
+    [data-colors="paper"]
+  ) {
   --chart-average: #1d4ed8;
 }
-:root[data-design="new"]:is([data-game="Smash 64"], [data-game="Rivals of Aether II"]) {
+:root[data-design="new"]:is(
+    [data-game="Smash 64"],
+    [data-game="Rivals of Aether II"],
+    [data-colors="red"],
+    [data-colors="orange"],
+    [data-colors="paper"]
+  ) {
   --chart-top: #15803d;
 }
-:root[data-design="new"][data-game="P+/PM"] {
+:root[data-design="new"]:is([data-game="P+/PM"], [data-colors="teal"], [data-colors="green"]) {
   --chart-year: #1d4ed8;
 }
 :root[data-design="new"][data-game="Rivals of Aether II"] {
   --chart-2: #64748b;
 }
-:root[data-design="new"][data-theme="dark"]:is([data-game="Melee"], [data-game="Rivals of Aether II"]) {
+:root[data-design="new"][data-theme="dark"]:is(
+    [data-game="Melee"],
+    [data-game="Rivals of Aether II"],
+    [data-colors="purple"]
+  ) {
   --chart-trend: #60a5fa;
 }
-:root[data-design="new"][data-theme="dark"]:is([data-game="Smash 64"], [data-game="Rivals of Aether"]) {
+:root[data-design="new"][data-theme="dark"]:is(
+    [data-game="Smash 64"],
+    [data-game="Rivals of Aether"],
+    [data-colors="red"],
+    [data-colors="orange"],
+    [data-colors="paper"]
+  ) {
   --chart-average: #60a5fa;
 }
-:root[data-design="new"][data-theme="dark"]:is([data-game="Smash 64"], [data-game="Rivals of Aether II"]) {
+:root[data-design="new"][data-theme="dark"]:is(
+    [data-game="Smash 64"],
+    [data-game="Rivals of Aether II"],
+    [data-colors="red"],
+    [data-colors="orange"],
+    [data-colors="paper"]
+  ) {
   --chart-top: #4ade80;
 }
-:root[data-design="new"][data-theme="dark"][data-game="P+/PM"] {
+:root[data-design="new"][data-theme="dark"]:is([data-game="P+/PM"], [data-colors="teal"], [data-colors="green"]) {
   --chart-year: #60a5fa;
+}
+
+/* ---- the themes. THEME in design.js picks one, for every game. to make your own, copy one and give it a new name */
+:root[data-colors="blue"] {
+  --game: #1e40af;
+}
+:root[data-colors="green"] {
+  --game: #166534;
+}
+:root[data-colors="teal"] {
+  --game: #0f6670;
+}
+:root[data-colors="purple"] {
+  --game: #6b2fa0;
+}
+:root[data-colors="red"] {
+  --game: #a3262e;
+}
+:root[data-colors="orange"] {
+  --game: #a14a08;
+}
+:root[data-colors="black"] {
+  --game: #24272c;
+}
+:root[data-colors="paper"] {
+  --game: #7a3b1d;
+  --font: Georgia, "Times New Roman", serif;
+}
+:root[data-colors="paper"]:not([data-theme="dark"]) {
+  --page: #faf5ea;
+  --card: #fdfaf3;
+}
+:root[data-colors="paper"][data-design="new"] {
+  --card: var(--page);
 }
 
 /* a panel and a highlight for each Wrapped year. 2026 is year-2, and they go around again after 8 */

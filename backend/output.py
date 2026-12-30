@@ -80,7 +80,7 @@ takes as long as the very first pull did, since what start.gg sent isn't in this
 
 | To change | Open |
 | --- | --- |
-| New or classic design, your links and clips | `site/design.js` |
+| New or classic design, the theme, your links and clips | `site/design.js` |
 | Which cards show, and their order | `site/layout.js` |
 | The words on the page | `site/words.js` |
 | Colors, fonts and sizes | `site/theme.css` |

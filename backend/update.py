@@ -25,11 +25,17 @@ def update(scrape_args):
     sys.stdout.reconfigure(errors="replace")
     print(f"Update started {datetime.now():%Y-%m-%d %H:%M}")
     scrape.main(scrape_args)
+    data = build()
+    print(f"Update finished {datetime.now():%Y-%m-%d %H:%M}")
+    return data
+
+
+def build():
+    """Makes the Excel files and the site from what's already in the data folder."""
     data = tables.load()
     workbook.save(data)
     clips.update(set(data.events.date))
     stats.main(data)
-    print(f"Update finished {datetime.now():%Y-%m-%d %H:%M}")
     return data
 
 

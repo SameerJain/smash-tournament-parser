@@ -14,6 +14,7 @@ from datetime import datetime
 
 import startgg
 from files import read_json, write_json
+from progress import track
 from settings import AREAS, DATA, option
 
 TOURNAMENTS = DATA / "tournaments.json"
@@ -38,10 +39,9 @@ def online_from_local_tos(tournaments, when="past"):
     """The online tournaments of everyone who ran enough of these ones."""
     online = []
     ran = Counter(str(t["owner"]["id"]) for t in tournaments if t["owner"])
-    for to, count in ran.items():
-        if count < option("scraper", "local_to", 3):
-            continue
-        print(f"Online tournaments by TO {to}")
+    tags = {str(t["owner"]["id"]): (t["owner"].get("player") or {}).get("gamerTag") for t in tournaments if t["owner"]}
+    tos = [to for to, count in ran.items() if count >= option("scraper", "local_to", 3)]
+    for to in track(tos, "Online tournaments by local TOs", lambda to: tags[to] or to):
         for t in startgg.tournaments_run_by(to, when):
             # this search also has tournaments they only helped with
             their_own = str((t["owner"] or {}).get("id")) == to
@@ -122,7 +122,8 @@ def find_tournaments(allow_fewer=False):
         return last_time
 
     write_json(TOURNAMENTS, tournaments)
-    print(f"{len(tournaments)} tournaments")
+    new = len({t["id"] for t in tournaments} - {t["id"] for t in last_time})
+    print(f"{len(tournaments)} tournaments, {new} of them new")
     return tournaments
 
 

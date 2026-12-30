@@ -41,6 +41,12 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
+To see what you'll end up with, run this. It makes a site with made-up players in a few seconds, and needs no token:
+
+```
+python start.py --example
+```
+
 ## 2. Get a start.gg token
 
 A token is a free key that lets the script ask start.gg for results. Log in to start.gg, open
@@ -63,15 +69,21 @@ For every series in a city, give it the city and add `--city`:
 python start.py "Buffalo, NY" --city
 ```
 
-That looks for every tournament within 25 miles, whatever it's called. Each series gets its own page, with a page that
+That looks for every tournament within 25 miles, whatever it's called. `--radius=40mi` or `--radius=60km` changes how far. Each series gets its own page, with a page that
 compares them. It looks the city up on OpenStreetMap and says where it found it, so add the state or country if it's the
-wrong one. `--radius=40mi` looks further. A big city can take hours the first time. If one series comes out as two pages,
+wrong one. A big city can take hours the first time. If one series comes out as two pages,
 put its names under `[series_names]` in `config.toml` and run it again.
 
+For one tournament, and nothing else, give it the start.gg link:
+
+```
+python start.py https://start.gg/tournament/the-den-12
+```
+
 A series' name finds every tournament with that in its name, pulls the brackets, works out the numbers and opens the site in your
-browser. start.gg only allows 80 requests a minute, so the first run is slow: Monday Night SmashBall (187 tournaments,
-254 brackets) took 30 minutes when timed on Dec 23, 2026. You can stop it with Ctrl+C, and the next run carries on
-from there.
+browser. start.gg only allows 80 requests a minute, so the first run is slow: Monday Night SmashBall (188 tournaments,
+255 brackets) took 19 minutes when timed on Dec 29, 2026. A bar shows how many brackets are done and about how long is left.
+You can stop it with Ctrl+C, and the next run carries on from there.
 
 Run the same command again whenever you want the new results. It re-searches and re-checks the map places, so a big
 series took 8 minutes the second time on Dec 23, 2026 - but it only re-pulled 2 brackets, the ones under 14 days old.
@@ -81,14 +93,14 @@ or Linux, `sh run-series.command` does, and it installs what it needs by itself.
 | When | Command |
 | --- | --- |
 | The series has gone by more than one name. The first is the one on the site | `python start.py "UB Smash" "Smash Royale"` |
-| Other people's tournaments have the same name | `python start.py "The Den" --near=42.8864,-78.8784 --radius=25mi` |
+| Other people's tournaments have the same name | `python start.py "The Den" --near="Buffalo, NY" --radius=25mi` |
 | You just want to open the site again | `python start.py "The Den" --view` |
 | You want it online too, once step 5 is set up | `python start.py "The Den" --deploy` |
 | You want it to run by itself every morning | `python start.py "The Den" --daily` |
 | You want the site's code in a folder of its own | `python start.py "The Den" --output` |
 | You want the results without opening the site | `python start.py "The Den" --no-view` |
 
-For `--near`, right-click the venue on Google Maps to copy its latitude and longitude. If you already ran it without
+`--near` takes a city, or a latitude and longitude. Right-click the venue on Google Maps to copy those. If you already ran it without
 `--near`, add `--fewer` that one time. The script keeps the longer list otherwise, in case start.gg had a bad day.
 
 ## 4. What you get
@@ -151,13 +163,15 @@ Change the files in the main folder, since each run copies `site/` over the seri
 
 - **The design:** `DESIGN` in `site/design.js`. `"new"` is what you get to begin with: a band of color across the top and
   big numbers, like the two sites at the start of this guide. `"classic"` has every card in a box.
+- **The colors:** `THEME` in the same file. Put in `"blue"`, `"green"`, `"teal"`, `"purple"`, `"red"`, `"orange"`, `"black"` or
+  `"paper"`, or leave it empty for a different color for each game. Either design can have any of them.
 - **Your links:** `LINKS` in `site/design.js`, for a Discord, Twitch, YouTube, X or Instagram. They go at the top with
   their logos, and a Twitch channel that's streaming says **Live now**. Any other site works too, without a logo.
 - **Clips:** `CLIPS` in `site/design.js` takes links to Twitch clips, YouTube videos and X posts. They play in a window on
   the site. Step 9 finds them on your Twitch channel by itself. With no clips at all there is no Clips button.
 - **Cards:** `site/layout.js` lists them in order. Move a line to move a card, or delete it to hide one.
 - **Text:** `site/words.js`.
-- **Colors and fonts:** `site/theme.css`. Each game has one `--game` color, and the rest are mixed from it. White words
+- **A color or font of your own:** `site/theme.css`. Each game has one `--game` color, and the rest are mixed from it. White words
   go on it, so pick a dark one.
 - **Another game:** the list starts out as Smash and Rivals of Aether. For anything else, put its number in `games`
   under `[scraper]` in `config.toml`.
@@ -235,8 +249,8 @@ and put the link of any you don't want in `HIDDEN_CLIPS` in `site/design.js`.
 
 # Certain series, or several places
 
-This way everything comes from `config.toml`, and the results go in `data/` and `site/` in the main folder. This repo's
-own `config.toml` follows series around upstate New York, so change `[[areas]]` and `[series_names]` before you run it.
+This way everything comes from `config.toml`, and the results go in `data/` and `site/` in the main folder. `config.toml`
+has no places in it to begin with, so add yours first.
 
 ## 1. Get ready
 
@@ -255,7 +269,7 @@ STARTGG_TOKEN=your token here
 
 ## 2. Say which tournaments
 
-In `config.toml`, delete every `[[areas]]` block but one, and set that one to your series' town:
+In `config.toml`, take the `#` off the example `[[areas]]` block and set it to your series' town:
 right-click the place on Google Maps to copy its latitude and longitude. Then keep only your series'
 tournaments by listing a bit of their name under `series`, like this:
 

@@ -4,6 +4,10 @@
 // both show the same cards and numbers
 export const DESIGN = "new";
 
+// one set of colors for every page: "blue", "green", "teal", "purple", "red", "orange", "black", or "paper", which is
+// cream with a book's letters. empty gives each game a color of its own. both designs can have any of them
+export const THEME = "";
+
 // your pages, as buttons at the top. Discord, Twitch, YouTube, X and Instagram get their logo
 export const LINKS = {
   // "Discord": "https://discord.gg/your-invite",

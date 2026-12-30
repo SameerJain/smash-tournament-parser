@@ -1,10 +1,12 @@
 """Small fixtures for repeat entries, missing winners and main-bracket counts."""
 
+import collections
 import contextlib
 import copy
 import importlib.util
 import io
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -20,10 +22,12 @@ from unittest import mock
 from zoneinfo import ZoneInfo
 
 import clips
+import example
 import find
 import pandas as pd
 import output
 import preview
+import progress
 import schedule
 import serve
 import settings
@@ -380,6 +384,12 @@ class OneSeriesTest(unittest.TestCase):
         self.assertEqual(settings.CONFIG["series_names"]["FNS"], "Friday Night Smash")
         # the main list's extra tournaments belong to other series
         self.assertEqual(settings.option("scraper", "add", None), [])
+
+    def test_a_link_gets_only_that_tournament(self):
+        link = "https://start.gg/tournament/the-den-12"
+        self.follow(["The Den 12"], "", "25mi", False, [link])
+        self.assertEqual(settings.option("scraper", "series", None), [])
+        self.assertEqual(settings.option("scraper", "add", None), [link])
 
     def test_near_searches_the_area_and_not_the_world(self):
         self.follow(["The Den"], "42.8864, -78.8784", "10mi")
@@ -1013,6 +1023,40 @@ class SecurityRulesTest(unittest.TestCase):
             self.assertIn("frame-ancestors 'none'", (settings.ROOT / "site" / name).read_text("utf-8"))
 
 
+class ProgressTest(unittest.TestCase):
+    def test_a_log_gets_lines_and_a_terminal_gets_a_bar(self):
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            self.assertEqual(list(progress.track(["a", "b"], "Brackets")), ["a", "b"])
+        self.assertEqual(log.getvalue(), "Brackets 1 of 2: a\nBrackets 2 of 2: b\n")
+        with contextlib.redirect_stdout(io.StringIO()) as terminal:
+            terminal.isatty = lambda: True
+            list(progress.track(["a", "大会" * 99], "Brackets"))
+        columns = shutil.get_terminal_size().columns
+        self.assertTrue(all(len(line) <= columns for line in re.split(r"[\r\n]", terminal.getvalue())))
+        self.assertEqual(
+            progress.bar("Brackets", 6, 24, 60), f"Brackets [{'#' * 6}{'-' * 18}] 25%  6 of 24, 3 min left"
+        )
+
+    def test_every_theme_design_js_offers_is_in_theme_css(self):
+        site = Path(settings.ROOT, "site")
+        design = (site / "design.js").read_text("utf-8").split("// one set of colors")[1].split("export")[0]
+        themes = set(re.findall(r'"(\w+)"', design))
+        styles = (site / "theme.css").read_text("utf-8")
+        self.assertEqual(themes, set(re.findall(r'^:root\[data-colors="(\w+)"\] \{', styles, re.M)))
+
+
+class ExampleTest(unittest.TestCase):
+    def test_a_bracket_adds_up(self):
+        players = [
+            {"id": i, "tag": str(i), "user": "", "skill": -i, "mains": {"Melee": ["Fox", "Peach"]}} for i in range(9)
+        ]
+        bracket = example.play(random.Random(1), players, "Melee")
+        self.assertEqual([s["place"] for s in bracket["standings"]][:4], [1, 2, 3, 4])
+        lost = collections.Counter(id for s in bracket["sets"] for id in s["entrants"] if id != s["winner"])
+        # everyone but the winner of it loses twice, except when the grand final is the other finalist's first loss
+        self.assertEqual({lost[s["entrant"]] for s in bracket["standings"][2:]}, {2})
+
+
 class ScheduleTest(unittest.TestCase):
     def arguments(self, *words, command=""):
         with (
@@ -1042,6 +1086,13 @@ class ScheduleTest(unittest.TestCase):
                 line = schedule.windows_line([sys.executable, "-c", show, *names], log)
                 subprocess.run("cmd.exe " + line.replace("set ", f"chcp {page} >nul&& set ", 1), check=True)
                 self.assertEqual(log.read_text("utf-8").strip(), str(names))
+
+    def test_a_radius_can_leave_out_miles_and_has_to_be_a_distance(self):
+        self.assertEqual(self.arguments("Buffalo, NY", "--city", "--radius=60").radius, "60mi")
+        self.assertEqual(self.arguments("Buffalo, NY", "--city", "--radius=60 KM").radius, "60km")
+        for wrong in (["--radius=far"], ["--radius=0"], ["https://start.gg/tournament/x"]):
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                self.arguments("The Den", *wrong)
 
     def test_the_crontab_keeps_other_lines_and_has_this_one_once(self):
         mine = "5 4 * * * backup  # start.gg somewhere else\n"
@@ -1164,7 +1215,7 @@ class OutputTest(unittest.TestCase):
             shutil.copytree(settings.ROOT, root, ignore=keep_out)
             shutil.copytree(root / "site", site)
             (site / "data").mkdir()
-            shutil.copy(settings.ROOT / "site" / "data" / "_pages.xlsx", site / "data")
+            (site / "data" / "_pages.xlsx").touch()
             for private in [root / ".env", root / "data" / "locations.json", site.parent / "data" / "locations.json"]:
                 private.parent.mkdir(exist_ok=True)
                 private.write_text("secret", encoding="utf-8")

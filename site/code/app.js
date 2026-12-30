@@ -4,7 +4,7 @@
 // backend/stats.py makes. The address says what's showing: #/<page>/<game>/<where>/<weeks>, like
 // #/the-den/Ultimate/Both/All
 
-import { DESIGN } from "../design.js";
+import { DESIGN, THEME } from "../design.js";
 import { drawLinks } from "./links.js";
 import { setupDarkButton, setupMenuButton } from "./menu.js";
 import { findView, setting, show, showing, site } from "./page.js";
@@ -37,6 +37,7 @@ async function start() {
 // the new design is a second stylesheet over style.css, so classic is the site without it
 async function loadDesign() {
   document.documentElement.dataset.design = DESIGN;
+  document.documentElement.dataset.colors = THEME;
   if (DESIGN === "classic") return;
   const sheet = el("link", { rel: "stylesheet", href: "code/new-design.css" });
   const loaded = new Promise((done) => {
@@ -89,7 +90,7 @@ function partsOfAddress() {
 function drawHeader() {
   const { page, view } = showing;
   const about = page.About || setting("Description");
-  document.documentElement.dataset.game = view.Game;
+  document.documentElement.dataset.game = THEME ? "" : view.Game; // a theme takes the place of the games' colors
   document.title = [...new Set([page.Page, setting("Name")])].join(" | ");
   const name = document.getElementById("project-name");
   name.textContent = setting("Name");
