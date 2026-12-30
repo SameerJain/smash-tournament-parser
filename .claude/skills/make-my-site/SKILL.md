@@ -31,7 +31,7 @@ If this folder's `config.toml` has a name under `[follow]`, it's one site alread
 ## 2. Get the computer ready
 
 Check for Python 3.11 or newer. If it's missing, send them to https://www.python.org/downloads/ and, on Windows, tell them to
-tick **Add python.exe to PATH**. Then install what it needs:
+tick **Add python.exe to PATH** if the installer has that box. Then install what it needs:
 
 - Windows: `python -m pip install -r requirements.txt`
 - Mac or Linux: `python3 -m venv .venv`, then `.venv/bin/python -m pip install -r requirements.txt`. Use

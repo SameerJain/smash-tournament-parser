@@ -15,8 +15,8 @@ commands, and tells you when it needs you, like for the token. Never paste the t
 
 ## 1. Download it
 
-You need [Python 3.11 or newer](https://www.python.org/downloads/). On Windows, tick **Add python.exe to PATH** in the
-installer.
+You need [Python 3.11 or newer](https://www.python.org/downloads/). On Windows, if the installer has an
+**Add python.exe to PATH** box, tick it.
 
 Then get this project. Either press **Code → Download ZIP** on
 [its GitHub page](https://github.com/SameerJain/smash-tournament-parser) and unzip it, or:
@@ -223,7 +223,8 @@ and put the link of any you don't want in `HIDDEN_CLIPS` in `site/design.js`.
 
 ## If it doesn't work
 
-- **`python` isn't recognized**: install Python again with **Add python.exe to PATH** ticked, and open a new terminal.
+- **`python` isn't recognized**: install Python again, tick **Add python.exe to PATH** if the installer has it, and open a new
+  terminal.
 - **A Mac won't open a `.command` file**: it does that with downloads. Run it in Terminal with `sh` and a space before its name.
 - **It says something is missing**: run the `pip install` line from step 1.
 - **No token yet, and nobody's there to type one**: a scheduled run can't ask for it. Run the same command in a terminal once.
