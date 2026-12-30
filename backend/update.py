@@ -23,10 +23,10 @@ from settings import ROOT, SITE, option
 def update(scrape_args):
     # a log file on Windows can't hold every letter in a tournament's name, and a ? there beats stopping
     sys.stdout.reconfigure(errors="replace")
-    print(f"Update started {datetime.now():%Y-%m-%d %H:%M}")
+    print(f"Update started {datetime.now(tables.time_zone()):%Y-%m-%d %H:%M}")
     scrape.main(scrape_args)
     data = build()
-    print(f"Update finished {datetime.now():%Y-%m-%d %H:%M}")
+    print(f"Update finished {datetime.now(tables.time_zone()):%Y-%m-%d %H:%M}")
     return data
 
 

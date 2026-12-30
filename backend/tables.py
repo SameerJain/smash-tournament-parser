@@ -18,14 +18,12 @@ from types import SimpleNamespace
 from zoneinfo import ZoneInfo, available_timezones
 
 import pandas as pd
-
 from files import read_json
 from pages import MISC, make_pages
 from people import find_people
 from ratings import pregame_chances
 from series import has_words, number_events, series_key, series_name
 from settings import DATA, EVENTS, option
-
 
 # start.gg's names for some games, and what people call them. PM and Project+ are one game here
 GAME_NAMES = {

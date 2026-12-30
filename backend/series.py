@@ -10,7 +10,6 @@ When a name comes out wrong, [series_names] in config.toml fixes it.
 import re
 
 import pandas as pd
-
 from settings import CONFIG
 
 

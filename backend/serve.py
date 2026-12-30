@@ -6,6 +6,7 @@ python backend/serve.py
 import webbrowser
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from typing import ClassVar
 
 from settings import SITE
 
@@ -35,7 +36,7 @@ HEADERS = {
 
 class Handler(SimpleHTTPRequestHandler):
     # Windows can have .js down as plain text, and then the browser won't run it
-    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript"}
+    extensions_map: ClassVar = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript"}
 
     def log_request(self, *args):
         pass  # a line for every file would bury the address and how to stop it. errors still show

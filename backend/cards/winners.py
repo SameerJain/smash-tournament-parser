@@ -1,9 +1,9 @@
 """Who wins, how often, and how long they keep it up. All of it goes by main brackets."""
 
 import pandas as pd
+from settings import option
 
 from cards.shared import event_columns, mains
-from settings import option
 
 # where a double-elimination bracket's top 8 can end. two people share 5th, and two share 7th
 TOP_8 = {1: "1st", 2: "2nd", 3: "3rd", 4: "4th", 5: "5th", 7: "7th"}

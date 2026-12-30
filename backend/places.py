@@ -8,7 +8,6 @@ only ever gets a place and how many players are from it.
 import time
 
 import requests
-
 import startgg
 from files import read_json, write_json
 from geocode import look_up

@@ -59,7 +59,7 @@ Mothwing Biscuit Kettle Orbit Tanuki Pepperjack Zigzag Lantern Quill Marble Dizz
 Waffle Rook Saffron Pogo Thimble Nimbus Gizmo Clover Radish Echo Bramble Walnut Sprocket Domino Mango Cobalt Fennel
 Hopper Jigsaw Pretzel Tundra Vesper Noodle Acorn Basil Cricket Doodle Ember Flint Gumbo Hazel Iris Jasper Kelp Lotus
 Maple Nacho Otter Pickle Quartz Raven Sorbet Tofu Umber Violet Wasabi Yonder Zephyr Anvil Bongo Cactus Driftwood Eel
-""".split()
+""".split()  # noqa: SIM905
 
 
 def make():

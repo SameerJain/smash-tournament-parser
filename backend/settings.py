@@ -2,8 +2,9 @@
 
 import os
 import re
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 ROOT = Path(__file__).parent.parent
 DATA = ROOT / "data"  # what start.gg sent

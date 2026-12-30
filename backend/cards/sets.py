@@ -1,9 +1,9 @@
 """Set records, rivalries and upsets, from singles sets. Disqualifications never count."""
 
 import pandas as pd
+from settings import option
 
 from cards.shared import event_columns, set_scores
-from settings import option
 
 # start.gg's upset factor is how many of these steps apart two seeds are: 1, 2, 3, 4, 5, 7, 9, 13, 17, 25 and so on
 SEED_STEPS = [1, 2, 3, 4]

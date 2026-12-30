@@ -1,9 +1,9 @@
 """The numbers at the top of a page, and the History section."""
 
 import pandas as pd
+from settings import option
 
 from cards.shared import event_columns, games_played, most_wins
-from settings import option
 
 
 def page_numbers(t, events):

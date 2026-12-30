@@ -1,9 +1,9 @@
 """How many people came, over time."""
 
 import pandas as pd
+from settings import option
 
 from cards.shared import event_columns, most_wins
-from settings import option
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]

@@ -10,7 +10,7 @@ Each one is saved with how it was found ("found_by"):
 import re
 import time
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 
 import startgg
 from files import read_json, write_json
@@ -69,7 +69,7 @@ def skipped(tournament):
 
 def has_real_date(tournament):
     # start.gg is newer than 2010, but a few tournaments are dated 1970 or the year 0
-    return (tournament["startAt"] or 0) > datetime(2010, 1, 1).timestamp()
+    return (tournament["startAt"] or 0) > datetime(2010, 1, 1, tzinfo=timezone.utc).timestamp()
 
 
 def search():

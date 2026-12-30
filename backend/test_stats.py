@@ -13,7 +13,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import tomllib
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -25,7 +24,6 @@ import clips
 import example
 import find
 import pandas as pd
-import output
 import preview
 import progress
 import schedule
@@ -33,6 +31,7 @@ import serve
 import settings
 import stats
 import tables
+import tomllib
 import update
 from cards import CARDS, PAGE_CARDS
 from cards.attendance import attendance, unique_players
@@ -63,6 +62,8 @@ from tables import (
     real_singles,
     who_came,
 )
+
+import output
 
 
 class AddedSectionsTest(unittest.TestCase):
@@ -1064,7 +1065,7 @@ class ProgressTest(unittest.TestCase):
         design = (site / "design.js").read_text("utf-8").split("// one set of colors")[1].split("export")[0]
         themes = set(re.findall(r'"(\w+)"', design))
         styles = (site / "theme.css").read_text("utf-8")
-        self.assertEqual(themes, set(re.findall(r'^:root\[data-colors="(\w+)"\] \{', styles, re.M)))
+        self.assertEqual(themes, set(re.findall(r'^:root\[data-colors="(\w+)"\] \{', styles, re.MULTILINE)))
 
 
 class ExampleTest(unittest.TestCase):

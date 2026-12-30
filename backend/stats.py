@@ -9,11 +9,10 @@ themselves are in backend/cards/.
 _pages.xlsx is the file the site reads first. It has the list of pages, and the choices from config.toml the site needs.
 """
 
-from datetime import date
+from datetime import datetime
 
 import clips
 import pandas as pd
-
 import tables
 from cards import CARDS, PAGE_CARDS
 from files import write_workbook
@@ -143,7 +142,7 @@ def site_settings():
     settings = {
         "Name": SITE_NAME,
         "Description": option("site", "description", ""),
-        "Updated": date.today().isoformat(),
+        "Updated": datetime.now(tables.time_zone()).date().isoformat(),
         "Rows": option("cards", "rows", 15),
         "Matrix characters": option("cards", "matrix_characters", 20),
         "Win rate games": option("cards", "win_rate_games", 20),

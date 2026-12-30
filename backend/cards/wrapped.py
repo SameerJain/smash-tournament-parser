@@ -3,11 +3,11 @@ a page can be days old. The choices are under [wrapped] in config.toml."""
 
 import numpy as np
 import pandas as pd
+from settings import option
 
 from cards.lists import NOT_CHARACTERS
 from cards.shared import visits
 from cards.winners import win_streaks
-from settings import option
 
 COLUMNS = [
     "Kind",
