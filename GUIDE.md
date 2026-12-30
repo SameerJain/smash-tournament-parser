@@ -179,7 +179,8 @@ python start.py "Monday Night SmashBall" --deploy --daily
 ```
 
 It says how to stop it, and what each run did is in `update.log` in the series' folder. It uses
-Task Scheduler on Windows, launchd on a Mac and cron on Linux. A Mac can block scheduled runs from reading Desktop,
+Task Scheduler on Windows, launchd on a Mac and cron on Linux. If a Windows computer or a Mac was asleep at 6, it runs
+once it wakes up. A Mac can block scheduled runs from reading Desktop,
 Documents and Downloads, so keep the project somewhere else in your home folder there.
 
 ## 8. Get the code as a project of its own

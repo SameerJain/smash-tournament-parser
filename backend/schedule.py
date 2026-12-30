@@ -5,7 +5,9 @@ import plistlib
 import shlex
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from settings import SITE
 
@@ -14,10 +16,34 @@ LOG = FOLDER / "update.log"
 NAME = f"start.gg {FOLDER.name}"
 
 
-def batch_file(command, log):
-    """A .cmd that runs command. Every word is quoted, since a name can have an & in it, and % is doubled for cmd."""
-    words = " ".join('"' + word.replace('"', "").replace("%", "%%") + '"' for word in command)
-    return f'@echo off\nchcp 65001 > nul\n{words} >> "{str(log).replace("%", "%%")}" 2>&1\n'
+def windows_line(command, log):
+    """What Task Scheduler gives cmd to run. It isn't in a .cmd file, since cmd can scramble other alphabets in those."""
+    words = " ".join('"' + word.replace('"', "") + '"' for word in command)
+    return f'/d /s /c "set PYTHONIOENCODING=utf-8&& {words} >> "{log}" 2>&1"'
+
+
+# without these settings Windows skips a morning when a laptop is on its battery, or was asleep at 6
+WINDOWS_TASK = """<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <Triggers>
+    <CalendarTrigger>
+      <StartBoundary>2026-01-01T06:00:00</StartBoundary>
+      <ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay>
+    </CalendarTrigger>
+  </Triggers>
+  <Settings>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <StartWhenAvailable>true</StartWhenAvailable>
+  </Settings>
+  <Actions>
+    <Exec>
+      <Command>cmd.exe</Command>
+      <Arguments>{line}</Arguments>
+    </Exec>
+  </Actions>
+</Task>
+"""
 
 
 # cron and launchd look for programs in very few places, so both get this terminal's PATH. --deploy needs it to find npx
@@ -47,10 +73,10 @@ def launch_agent(command, log, path):
 
 
 def on_windows(command):
-    script = FOLDER / "update.cmd"
-    script.write_text(batch_file(command, LOG), encoding="utf-8")
-    task = ["schtasks", "/Create", "/F", "/SC", "DAILY", "/ST", "06:00", "/TN", NAME, "/TR", f'"{script}"']
-    subprocess.run(task, check=True)
+    with tempfile.TemporaryDirectory() as folder:
+        task = Path(folder, "task.xml")
+        task.write_text(WINDOWS_TASK.format(line=escape(windows_line(command, LOG))), encoding="utf-16")
+        subprocess.run(["schtasks", "/Create", "/F", "/TN", NAME, "/XML", str(task)], check=True)
     return f'schtasks /Delete /TN "{NAME}"'
 
 

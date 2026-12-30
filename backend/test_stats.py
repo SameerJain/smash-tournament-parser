@@ -1022,15 +1022,16 @@ class ScheduleTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 self.arguments("The Den", "--deploy", command=command)
 
-    @unittest.skipUnless(os.name == "nt", "a .cmd only runs on Windows")
-    def test_the_batch_file_keeps_odd_names_whole(self):
+    @unittest.skipUnless(os.name == "nt", "only Windows has Task Scheduler")
+    def test_windows_runs_odd_names_whole_in_any_code_page(self):
         names = ["Den & Co", "100% Smash", "Ñoño 大会", "plain"]
-        with tempfile.TemporaryDirectory() as folder:
-            script, log = Path(folder, "update.cmd"), Path(folder, "a log.txt")
-            show = "import sys; sys.stdout.reconfigure(encoding='utf-8'); print(sys.argv[1:])"
-            script.write_text(schedule.batch_file([sys.executable, "-c", show, *names], log), encoding="utf-8")
-            subprocess.run([str(script)], check=True)
-            self.assertEqual(log.read_text("utf-8").strip(), str(names))
+        show = "import sys; print(sys.argv[1:])"
+        for page in ("437", "65001"):
+            with tempfile.TemporaryDirectory() as folder, self.subTest(page):
+                log = Path(folder, "大会 log.txt")
+                line = schedule.windows_line([sys.executable, "-c", show, *names], log)
+                subprocess.run("cmd.exe " + line.replace("set ", f"chcp {page} >nul&& set ", 1), check=True)
+                self.assertEqual(log.read_text("utf-8").strip(), str(names))
 
     def test_the_crontab_keeps_other_lines_and_has_this_one_once(self):
         mine = "5 4 * * * backup  # start.gg somewhere else\n"
