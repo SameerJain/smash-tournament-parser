@@ -37,6 +37,9 @@ class Handler(SimpleHTTPRequestHandler):
     # Windows can have .js down as plain text, and then the browser won't run it
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript"}
 
+    def log_request(self, *args):
+        pass  # a line for every file would bury the address and how to stop it. errors still show
+
     def end_headers(self):
         for name, value in HEADERS.items():
             self.send_header(name, value)

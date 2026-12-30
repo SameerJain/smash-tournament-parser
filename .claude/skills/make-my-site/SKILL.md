@@ -71,12 +71,14 @@ These are the easy ones. Offer them, and change only what they pick:
 | The new or classic look, their Discord or Twitch links, clips they picked | `site/design.js` | with `--view` |
 | Cards hidden or moved | `site/layout.js` | with `--view` |
 | Other colors | `--game` in `site/theme.css`. White words go on it, so keep it dark | with `--view` |
+| Shorter or longer lists | `rows` under `[cards]` in `config.toml` | without `--view` |
 | Wrapped by school year, or on other days | `[wrapped]` in `config.toml` | without `--view` |
 | Clips found on their Twitch channel | `[clips]` in `config.toml`, and the key in step 9 of `GUIDE.md`. They put it in `.env` themselves | without `--view` |
 | One person who shows up as two | `people.toml` | without `--view` |
 
 For anything else, `README.md` says what every file does. A new card is a function in `backend/cards/` and a line in
-`site/layout.js`, and `GUIDE.md` has the steps. Make the smallest change that does it, tell them in a sentence what you changed,
+`site/layout.js`, and `GUIDE.md` has the steps. Look for a setting in `config.toml` first, and only change code when there isn't one.
+Make the smallest change that does it, tell them in a sentence what you changed,
 and run the checks in `README.md` when it was code. If start.gg doesn't have what they want to show, say so.
 
 Look at the page yourself after a change if you can open a browser.
