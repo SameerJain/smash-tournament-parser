@@ -876,6 +876,15 @@ class NextEventTest(unittest.TestCase):
         self.assertEqual(on_page("Misc. events"), ["Brand New Cup"])
         self.assertEqual(on_page("The Hive"), [])
 
+    def test_summer_events_are_labeled_daylight_time(self):
+        # July in America/New_York is EDT, not EST: the label has to follow the date.
+        seven_pm = datetime(2027, 7, 6, 19, 0, tzinfo=ZoneInfo("America/New_York"))
+        den = self.tournament(8, venueAddress="1 Main St")
+        den["startAt"] = int(seven_pm.timestamp())
+        upcoming = read_upcoming([den], {"den": "The Den"})
+        self.assertEqual(upcoming.Date[0], "Tuesday, July 6, 2027")
+        self.assertEqual(upcoming.Time[0], "7:00 PM EDT")
+
 
 class TimeZoneTest(unittest.TestCase):
     def zone(self, chosen, *tournaments):
