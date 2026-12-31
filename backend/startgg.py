@@ -10,7 +10,7 @@ import time
 from datetime import datetime, timezone
 
 import requests
-from settings import SITE_NAME, option, secret, slugify
+from settings import ROOT, SITE_NAME, option, secret, slugify
 
 API = "https://api.start.gg/gql/alpha"
 GAMES = option("scraper", "games", [1386])
@@ -24,7 +24,11 @@ last_request = float("-inf")
 def log_in():
     token = secret("STARTGG_TOKEN")
     if not token:
-        raise SystemExit("Put STARTGG_TOKEN=your token in a .env file in the main folder.")
+        print("No token yet, so nothing was updated. Make a free one at https://start.gg/admin/profile/developer")
+        print(f"Then run start.py by hand once in {ROOT} and paste it when it asks,")
+        print("or put STARTGG_TOKEN=your token in a file called .env there.")
+        # not an error, so Task Scheduler doesn't call it a failed run every morning
+        raise SystemExit(0)
     session.headers["Authorization"] = f"Bearer {token}"
 
 

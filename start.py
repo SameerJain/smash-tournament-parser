@@ -125,13 +125,10 @@ def daily_command(args):
 
 def ask_for_token():
     """Asks for a start.gg token the first time, and keeps it in .env."""
-    if settings.secret("STARTGG_TOKEN"):
+    # both, since Windows says an empty input is a terminal too. when nobody sees the question it would wait forever, so
+    # a scheduled run goes on without one, and startgg.log_in() stops it
+    if settings.secret("STARTGG_TOKEN") or not (sys.stdin.isatty() and sys.stdout.isatty()):
         return
-    # both, since Windows says an empty input is a terminal too. when nobody sees the question it would wait forever
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        raise SystemExit(
-            "No token yet, and nobody's there to type one. Run this in a terminal once, or set STARTGG_TOKEN in the environment."
-        )
     print("You need a start.gg token. It's free: https://start.gg/admin/profile/developer, then Create new token.")
     token = getpass.getpass("Paste it here and press Enter (it won't show): ").strip()
     if not token:

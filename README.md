@@ -6,7 +6,7 @@ and how it has grown. The results come from start.gg, and you get them all as Ex
 ![The top of a series' site, with its year in review and totals](screenshots/page-top.jpg)
 
 [Monday Night SmashBall](https://monday-night-smashball.vercel.app) and [UB Smash](https://ub-smash.vercel.app) are two
-sites with the same kinds of stats.
+sites with the same kinds of stats. They have their own code, in a separate project.
 
 ## Make one for your series or city
 
@@ -191,14 +191,14 @@ clips are in that file too, and both designs show all of it.
 A tournament gets in one of four ways. The `Tournaments` sheet in the workbook in `data/` says which one
 for each tournament, in the "Found by" column.
 
-- **area**: it's within `radius` miles of an `[[areas]]` entry's center in `config.toml`. Delete every area to follow only named series instead, wherever they are.
+- **area**: it's within `radius` of an `[[areas]]` entry's center in `config.toml`. Delete every area to follow only named series instead, wherever they are.
 - **TO**: it's an online tournament run by a TO who's run at least 3 in the area. Online tournaments have no
   address, so this is the only way to find them.
 - **series**: its name has one of the series names listed in `config.toml`.
 - **added**: its link is listed in `config.toml`.
 
-Only Smash games count: Melee, P+/PM, Smash 64, Brawl, Smash 4, Ultimate, and both Rivals of
-Aether games. A bracket with fewer than 2 entrants never ran, so it's left out.
+Only the `games` in `config.toml` count. They start out as Melee, P+/PM, Smash 64, Brawl, Smash 4, Ultimate, and both
+Rivals of Aether games. A bracket with fewer than 2 entrants never ran, so it's left out.
 
 ### How they're sorted into series
 
@@ -316,6 +316,7 @@ run-series.command   the same, for a Mac or Linux
 config.toml          what to pull from start.gg
 package.json         says the site's JavaScript is ES modules, for the node tests, and has the format command
 ruff.toml            how wide a line of Python can be
+pytest.ini           where the Python checks are, for anyone who runs them with pytest
 people.toml          fixes for who's who
 backend/
   settings.py        where everything is, and the two files above

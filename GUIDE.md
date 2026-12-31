@@ -1,6 +1,6 @@
 # Building a site for a tournament series or a city
 
-This makes a site like the ones for [Monday Night SmashBall](https://monday-night-smashball.vercel.app)
+This makes a site with the same kinds of stats as the ones for [Monday Night SmashBall](https://monday-night-smashball.vercel.app)
 and [UB Smash](https://ub-smash.vercel.app): one page for the series, with entrants over time,
 who wins, characters, head-to-heads and every bracket listed. You also get all of it as Excel files.
 
@@ -73,10 +73,10 @@ For every series in a city, give it the city and add `--city`:
 python start.py "Buffalo, NY" --city
 ```
 
-That looks for every tournament within 25 miles, whatever it's called. `--radius=40mi` or `--radius=60km` changes how far. Each series gets its own page, with a page that
-compares them. It looks the city up on OpenStreetMap and says where it found it, so add the state or country if it's the
-wrong one. A big city can take hours the first time. If one series comes out as two pages,
-put its names under `[series_names]` in `config.toml` and run it again.
+That looks for every tournament within 25 miles, whatever it's called. `--radius=40mi` or `--radius=60km`
+changes how far. Each series gets its own page, with a page that compares them. It looks the city up on OpenStreetMap and
+says where it found it, so add the state or country if it's the wrong one. A big city can take hours the first time. If
+one series comes out as two pages, put its names under `[series_names]` in `config.toml` and run it again.
 
 For one tournament, and nothing else, give it the start.gg link:
 
@@ -135,22 +135,25 @@ The easiest way needs no terminal: log in to Netlify, open [Netlify Drop](https:
 `site` folder onto it. To update it later, run the script again and drag the folder onto the box in your project's
 **Deploys** page.
 
-With Vercel's command line tool it's one command, which asks a few questions the first time. The same one updates it:
+With Vercel's command line tool, log in once with `npx vercel login`. Then it's one command, and the same one updates it:
 
 ```
-npx vercel deploy my-series/monday-night-smashball/site --prod
+npx vercel deploy my-series/monday-night-smashball/site --prod --yes --project my-series --create-if-missing
 ```
 
-To have `start.py` do that part too, put this under `[deploy]` in `config.toml`. It fills in `{site}` with the series'
-folder:
+Change `my-series` to the name you want in the address. **The upload replaces whatever that project has now**, so make sure
+it isn't one you already use for something else. Always leave `--project` in: without it, the upload can go to a project
+the folder was linked to before.
+
+To have `start.py` do that part too, put the command under `[deploy]` in `config.toml`, with your name in it. It fills in
+`{site}` with the series' folder:
 
 ```toml
 [deploy]
 command = "npx vercel deploy {site} --prod --yes --project my-series --create-if-missing"
 ```
 
-Change `my-series` to the name you want in the address, and make sure it isn't a project you already have, since this
-replaces what's there. Log in once with `npx vercel login`, then add `--deploy`:
+Then add `--deploy`:
 
 ```
 python start.py "Monday Night SmashBall" --deploy
@@ -245,7 +248,8 @@ and put the link of any you don't want in `HIDDEN_CLIPS` in `site/design.js`.
   terminal.
 - **A Mac won't open a `.command` file**: it does that with downloads. Run it in Terminal with `sh` and a space before its name.
 - **It says something is missing**: run the `pip install` line from step 1.
-- **No token yet, and nobody's there to type one**: a scheduled run can't ask for it. Run the same command in a terminal once.
+- **`update.log` says No token yet**: a scheduled run can't ask for one, so it stops there and changes nothing. Run the same
+  command in a terminal once, or open `update.bat` in an output folder, and paste your token when it asks.
 - **start.gg didn't take the token**: delete `.env`, make a new token and run it again.
 - **No tournaments**: copy the name from a tournament's page on start.gg, leave the number off, and check its game is in `games`.
 - **Tournaments that aren't yours**: look at the Tournaments sheet to see which, then use `--near` or `skip`.
@@ -353,21 +357,20 @@ The text is in `site/words.js`, and colors and fonts are in `site/theme.css`. To
 ## 6. Put it online
 
 The site is the `site/` folder: plain HTML, CSS and JavaScript reading the Excel files in `site/data/`.
-Any static host serves it — point the host at `site/`. The two sites built from this template so far
-live at ub-smash.vercel.app and monday-night-smashball.vercel.app, each deployed with
-`vercel deploy site --prod` after linking that folder to the project.
+Any static host serves it — point the host at `site/`. The Monday Night SmashBall and UB Smash sites don't come from this
+project. They have their own code in a separate one, so nothing here should ever be uploaded to theirs.
 
 Put the site's address in `address` under `[site]`, and posting its link shows a picture of the totals.
 
 To deploy on every update, set `[deploy] command` and run `python backend/update.py --deploy`. Two
-examples, for the command line tools of each host:
+examples, for the command line tools of each host. Keep one of them:
 
 ```toml
 [deploy]
-# Vercel. my-series is the project it replaces
+# Vercel. change my-series to your own project's name. the upload replaces what that project has
 command = "npx vercel deploy {site} --prod --yes --project my-series --create-if-missing"
 # Netlify
-command = "npx netlify deploy --dir={site} --prod"
+# command = "npx netlify deploy --dir={site} --prod"
 ```
 
 Whichever you use, run `update.py` on a schedule so the pages stay fresh. This runs it now and every

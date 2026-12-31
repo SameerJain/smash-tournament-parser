@@ -29,6 +29,7 @@ import progress
 import schedule
 import serve
 import settings
+import startgg
 import stats
 import tables
 import tomllib
@@ -1280,8 +1281,7 @@ class OutputTest(unittest.TestCase):
 
 
 class TokenPromptTest(unittest.TestCase):
-    def test_no_token_and_no_terminal_exits_instead_of_hanging(self):
-        # a scheduled or redirected first run has a console to wait on forever; say so instead
+    def test_a_scheduled_run_without_a_token_says_what_to_do_and_stops(self):
         start_script = load_start_script()
         env = {k: v for k, v in os.environ.items() if k != "STARTGG_TOKEN"}
         with (
@@ -1290,13 +1290,20 @@ class TokenPromptTest(unittest.TestCase):
             mock.patch.object(settings, "ROOT", Path(folder)),
             mock.patch.object(start_script.getpass, "getpass", side_effect=AssertionError("it asked")),
         ):
+            # with only one of them a terminal, it would wait forever for an answer nobody can type
             for typed_in, seen in [(False, True), (True, False)]:
                 with (
                     mock.patch.object(sys, "stdin", SimpleNamespace(isatty=mock.Mock(return_value=typed_in))),
                     mock.patch.object(sys, "stdout", SimpleNamespace(isatty=mock.Mock(return_value=seen))),
-                    self.assertRaises(SystemExit),
                 ):
                     start_script.ask_for_token()
+            log = io.StringIO()
+            with contextlib.redirect_stdout(log), self.assertRaises(SystemExit) as stopped:
+                startgg.log_in()
+        # 0, or Task Scheduler calls it a failed run
+        self.assertEqual(stopped.exception.code, 0)
+        self.assertIn("No token yet", log.getvalue())
+        self.assertIn("https://start.gg/admin/profile/developer", log.getvalue())
 
 
 if __name__ == "__main__":
