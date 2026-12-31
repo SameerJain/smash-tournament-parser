@@ -161,11 +161,12 @@ def main():
     try:
         # these copy the folders out of settings as they load, so they come after it's pointed at the series
         import example
-        import output
         import preview
         import schedule
         import serve
         import update
+
+        import output
     except ModuleNotFoundError as error:
         raise SystemExit(f"{error.name} is missing. Run: python -m pip install -r requirements.txt")
 
