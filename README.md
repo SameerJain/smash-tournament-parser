@@ -8,6 +8,8 @@ and how it has grown. The results come from start.gg, and you get them all as Ex
 [Monday Night SmashBall](https://monday-night-smashball.vercel.app) and [UB Smash](https://ub-smash.vercel.app) are two
 sites with the same kinds of stats. They have their own code, in a separate project.
 
+**[Look around a site this project made](https://smash-parser-demo.vercel.app)**, from Monday Night SmashBall's real results.
+
 ## Make one for your series or city
 
 ### What you need first
