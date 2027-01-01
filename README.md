@@ -182,7 +182,8 @@ see every number on the page, and any plain static host can put the site online 
 **New** is the look of the two live sites: a band of color across the top, big numbers, no boxes, and a color for each
 Wrapped year. It's the default. **Classic** is the first one, with every card in a box. Both have the same cards and
 numbers, a phone layout, and light and dark. The new one is a second stylesheet, `site/code/new-design.css`, loaded over
-the first, so there's nothing to install or build for either.
+the first, so there's nothing to install or build for either. On a phone, a table too wide for the screen turns each row
+into a few lines, so the matchup matrix is the only thing that scrolls sideways.
 
 `DESIGN` in `site/design.js` picks one. `THEME` under it picks the colors: blue, green, teal, purple, red, orange,
 black, or paper, which is cream with a book's letters. Leave it empty and each game has a color of its own. Your links and
@@ -257,6 +258,10 @@ same time. Every merge is in the `Merged accounts` sheet of the workbook in `dat
 - **Upsets** goes by seed. **Notable upsets** goes by results: `backend/ratings.py` rates every player in each game
   from their earlier sets, and the card lists the wins that were least likely that day. Tried on 40,000 sets, players
   it gave 60 to 70% won 68% of the time, and players it gave 80 to 90% won 88%.
+
+- **Every event** has a search box, and a tag button to see only some of them: a series, offline or online, on or off weeks,
+  or what was on that day, like doubles or a side bracket. Pick as many as you like. Only the kinds a page has more than one
+  of are there, so a page with nothing to choose from has no button.
 
 ## Building a site for your own series
 
