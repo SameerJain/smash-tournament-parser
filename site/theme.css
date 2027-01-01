@@ -42,9 +42,12 @@
   /* ---- light colors. the percent is how much of the game's color goes in */
   --accent: var(--game); /* links, picked buttons, bars */
   --on-accent: #fff; /* words on top of it */
+  --strong: var(--game); /* behind the picked buttons */
+  --bright: #fff; /* words on that, and on any other strong color */
   --page: color-mix(in srgb, var(--game) 9%, #fff);
   --card: color-mix(in srgb, var(--game) 2.5%, #fff);
   --line: color-mix(in srgb, var(--game) 26%, #fff);
+  --control-line: var(--line); /* around buttons, menus and search boxes */
   --head: color-mix(in srgb, var(--game) 14%, #fff); /* table headings */
   --head-hover: color-mix(in srgb, var(--game) 22%, #fff);
   --text: color-mix(in srgb, var(--game) 30%, #10151f);
@@ -96,15 +99,18 @@
 
 /* ---- dark. the Dark button turns this on, and so does a computer that's set to dark */
 :root[data-theme="dark"] {
-  --accent: color-mix(in srgb, var(--game) 45%, #fff);
+  --accent: color-mix(in srgb, var(--game) 42%, #dfe3ea);
   --on-accent: #10131a;
-  --page: color-mix(in srgb, var(--game) 16%, #0b0d12);
-  --card: color-mix(in srgb, var(--game) 22%, #12151c);
-  --line: color-mix(in srgb, var(--game) 34%, #39404c);
-  --head: color-mix(in srgb, var(--game) 32%, #1b2029);
-  --head-hover: color-mix(in srgb, var(--game) 42%, #262c37);
-  --text: color-mix(in srgb, var(--game) 10%, #f4f6fa);
-  --faint: color-mix(in srgb, var(--game) 18%, #b9c0cc);
+  --strong: color-mix(in srgb, var(--game) 78%, #000);
+  --bright: var(--text); /* pure white glares on a dark page */
+  --page: color-mix(in srgb, var(--game) 10%, #08090c);
+  --card: color-mix(in srgb, var(--game) 14%, #0f1116);
+  --line: color-mix(in srgb, var(--game) 28%, #2b303a);
+  --control-line: #686e78;
+  --head: color-mix(in srgb, var(--game) 22%, #171a21);
+  --head-hover: color-mix(in srgb, var(--game) 32%, #20242d);
+  --text: #d0d4da;
+  --faint: #a0a6b0;
   --shadow: #000a;
 
   --chart-1: #7ea6d4;
@@ -143,8 +149,8 @@
   --chart-trend: #a21caf;
   --chart-year: #0f766e;
   --chart-top: #dc2626;
-  --play: var(--game);
-  --on-play: #fff;
+  --play: var(--strong);
+  --on-play: var(--bright);
 
   /* every bar is the page's color */
   --bar-events: var(--accent);
@@ -154,14 +160,14 @@
   --bar-rate: var(--accent);
 }
 :root[data-design="new"][data-theme="dark"] {
-  --band: color-mix(in srgb, var(--game) 55%, #0b0c0e);
-  --page: color-mix(in srgb, var(--accent) 5%, #101215);
+  --band: color-mix(in srgb, var(--strong) 55%, #0b0c0e);
+  --page: color-mix(in srgb, var(--accent) 4%, #0a0b0d);
   --card: var(--page);
-  --line: color-mix(in srgb, var(--accent) 16%, #2c3037);
-  --head: color-mix(in srgb, var(--accent) 11%, #14161a);
-  --head-hover: color-mix(in srgb, var(--accent) 20%, #14161a);
-  --text: #eceef1;
-  --faint: #a3a9b3;
+  --line: color-mix(in srgb, var(--accent) 14%, #24272d);
+  --head: color-mix(in srgb, var(--accent) 8%, #0f1114);
+  --head-hover: color-mix(in srgb, var(--accent) 16%, #0f1114);
+  --text: #d0d4da;
+  --faint: #979da7;
 
   --chart-2: #f08fc0;
   --chart-average: #fbbf24;

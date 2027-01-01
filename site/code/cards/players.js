@@ -4,7 +4,7 @@ import { barList } from "../charts/bars.js";
 import { dateChart } from "../charts/lines.js";
 import { compare, countOf, datesOf, eventsByPerson, inRetentionGroup, lastYearBefore, yearsPlayed } from "../logic.js";
 import { canSayWho, detailRows, setting } from "../page.js";
-import { el, note, showSome, together } from "../parts.js";
+import { el, link, note, showSome, together } from "../parts.js";
 import { openPopup } from "../popup.js";
 import { table } from "../table.js";
 
@@ -110,7 +110,12 @@ export function openEventsOf(row, what, test, opener) {
     .filter(test)
     .map(({ Date, Event, "Event link": url, Place }) => ({ Date, Event, "Event link": url, Place }))
     .sort((a, b) => compare(b.Date, a.Date));
-  openPopup(`${row.Player}${what} (${rows.length})`, opener, table(rows));
+  const heading = openPopup(`${row.Player}${what} (${rows.length})`, opener, table(rows));
+  // someone a TO typed in has no start.gg account to go to
+  if (!row["Player link"]) return;
+  const profile = link("start.gg", row["Player link"]);
+  profile.ariaLabel = `Open ${row.Player}'s start.gg profile`;
+  heading.after(profile);
 }
 
 // everyone at an event, by where they placed

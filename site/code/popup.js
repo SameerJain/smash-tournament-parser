@@ -26,6 +26,7 @@ export function openPopup(title, openedBy, ...content) {
   document.addEventListener("keydown", closeOnEscape);
   document.body.append(popup);
   close.focus();
+  return heading;
 }
 
 export function closePopup() {

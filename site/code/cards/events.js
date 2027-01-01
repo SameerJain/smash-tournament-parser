@@ -1,7 +1,7 @@
 // Every event, and the bar charts that narrow it down when a bar is clicked.
 
 import { barList, eventStrip } from "../charts/bars.js";
-import { countOf, groupBy } from "../logic.js";
+import { countOf, groupBy, hasTags, tagsOf } from "../logic.js";
 import { followPicked, picked, redrawPicked, setting } from "../page.js";
 import { el, format, note, together } from "../parts.js";
 import { searchBox, table } from "../table.js";
@@ -19,6 +19,9 @@ export function everyEvent(rows) {
   const biggest = Math.max(...rows.map((row) => row.Players));
   let filter = null;
   let search = "";
+  const tags = tagsOf(rows);
+  const boxes = tags.map(() => el("input", { type: "checkbox", onchange: () => drawEvents() }));
+  const tagsButton = el("button", { type: "button", className: "tags-button" });
   const list = el("div");
 
   const drawEvents = () => {
@@ -26,9 +29,13 @@ export function everyEvent(rows) {
     if (filter) shown = shown.filter(filter.test);
     if (picked.size) shown = shown.filter((row) => picked.has(row.Series));
     if (search) shown = shown.filter((row) => String(row.Event).toLowerCase().includes(search));
+    const wanted = tags.filter((_, i) => boxes[i].checked);
+    shown = shown.filter((row) => hasTags(row, wanted));
+    tagsButton.textContent = wanted.length ? `Tags (${wanted.length})` : "Any tag";
 
     list.replaceChildren();
-    const filteredBy = [filter?.label, [...picked].join(", ")].filter(Boolean).join(" · ");
+    const tagged = wanted.map(tagName).join(", ");
+    const filteredBy = [filter?.label, [...picked].join(", "), tagged].filter(Boolean).join(" · ");
     if (filteredBy) {
       const showAll = el("button", { type: "button", textContent: "Show all events", onclick: clearFilters });
       list.append(el("p", { className: "filter" }, `${filteredBy}: ${shown.length} events `, showAll));
@@ -45,6 +52,7 @@ export function everyEvent(rows) {
 
   const clearFilters = () => {
     filter = null;
+    for (const box of boxes) box.checked = false;
     if (!picked.size) return drawEvents();
     picked.clear();
     redrawPicked();
@@ -61,7 +69,16 @@ export function everyEvent(rows) {
     drawEvents();
   });
   followPicked(drawEvents);
-  return el("div", {}, box, list);
+  if (!tags.length) return el("div", {}, box, list);
+
+  const labels = tags.map((tag, i) => el("label", {}, boxes[i], `${tagName(tag)} (${tag.events})`));
+  const menu = el("div", { className: "tags", popover: "auto" }, ...labels);
+  tagsButton.popoverTargetElement = menu;
+  return el("div", {}, el("div", { className: "search-row" }, box, tagsButton, menu), list);
+}
+
+function tagName({ column, tag }) {
+  return column === "Week" ? `${tag} week` : tag;
 }
 
 export function yearsCard(rows) {

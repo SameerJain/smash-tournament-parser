@@ -11,6 +11,7 @@ import {
   detailRowsForView,
   eventIsOver,
   eventsByPerson,
+  hasTags,
   inRetentionGroup,
   lastYearBefore,
   matchupRecords,
@@ -20,12 +21,42 @@ import {
   seriesTotals,
   shadeStrength,
   sharesByYear,
+  tagsOf,
   totalsUpTo,
   winnersUpTo,
   wrappedWinners,
   wrappedYear,
   yearsPlayed,
 } from "./logic.js";
+
+test("events narrow down by any of the tags picked in a column, and by all the columns", () => {
+  const events = [
+    { Event: 1, Series: "Smash, Again", Held: "Offline", Brackets: "Singles, Doubles", Week: "On" },
+    { Event: 2, Series: "The Den", Held: "Online", Brackets: "Singles", Week: "On" },
+    { Event: 3, Series: "The Den", Held: "Offline", Brackets: "Singles", Week: "On" },
+  ];
+  const tags = tagsOf(events);
+  // every event is an on week, so that isn't a choice. a comma in a series' name doesn't split it
+  assert.deepEqual(
+    tags.map(({ tag, events: count }) => [tag, count]),
+    [
+      ["Smash, Again", 1],
+      ["The Den", 2],
+      ["Offline", 2],
+      ["Online", 1],
+      ["Singles", 3],
+      ["Doubles", 1],
+    ],
+  );
+  const found = (...names) => {
+    const wanted = tags.filter(({ tag }) => names.includes(tag));
+    return events.filter((row) => hasTags(row, wanted)).map((row) => row.Event);
+  };
+  assert.deepEqual(found(), [1, 2, 3]);
+  assert.deepEqual(found("Smash, Again", "The Den"), [1, 2, 3]);
+  assert.deepEqual(found("The Den", "Online"), [2]);
+  assert.deepEqual(found("Doubles"), [1]);
+});
 
 test("detail rows keep only the view showing", () => {
   const rows = [

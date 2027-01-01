@@ -7,6 +7,17 @@ import { el, fits, format, icon, link, showAllButton } from "./parts.js";
 const VIEW_COLUMNS = ["Game", "Where", "Weeks"];
 const DAY_COLUMNS = ["Date", "First", "Latest", "Last met"];
 
+// marks the tables too wide for their box, and style.css stacks those on a phone. waiting a frame lets the page settle, so
+// this isn't told about its own change halfway through
+const boxes = new ResizeObserver((entries) =>
+  requestAnimationFrame(() => {
+    const targets = entries.map((entry) => entry.target);
+    for (const box of targets) box.classList.remove("stacked");
+    const wide = targets.filter((box) => box.scrollWidth > box.clientWidth);
+    for (const box of wide) box.classList.add("stacked");
+  }),
+);
+
 // pick, when there is one, is { columns, open }: numbers in those columns are buttons, and open(row, column, button)
 // lists what's behind one
 export function table(rows, shown = setting("Rows"), pick = null) {
@@ -24,7 +35,9 @@ export function table(rows, shown = setting("Rows"), pick = null) {
     const header = columns.map((column) => el("th", { textContent: column, onclick: () => sortBy(column) }));
     const lines = visible.map((row) => el("tr", {}, ...columns.map((column) => cell(row, column, pick))));
     const drawn = el("table", {}, el("thead", {}, el("tr", {}, ...header)), el("tbody", {}, ...lines));
-    list.replaceChildren(el("div", { className: "scroll" }, drawn));
+    const box = el("div", { className: "scroll" }, drawn);
+    list.replaceChildren(box);
+    boxes.observe(box);
 
     if (!showAll && !search) {
       const showThemAll = () => {
@@ -78,6 +91,7 @@ function boldYear(date) {
 function cell(row, column, pick) {
   const value = row[column];
   const td = el("td");
+  td.dataset.column = column;
   if (DAY_COLUMNS.includes(column)) td.className = "day";
   if (String(value).length > 30) td.className = "long";
 

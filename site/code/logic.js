@@ -33,6 +33,30 @@ export function groupBy(rows, keyOf) {
   return groups;
 }
 
+// the columns of an event to narrow a list down by. an event can have more than one kind of bracket
+const TAG_COLUMNS = ["Series", "Held", "Week", "Brackets"];
+
+function tagsIn(row, column) {
+  if (!row[column]) return [];
+  return column === "Brackets" ? row[column].split(", ") : [row[column]];
+}
+
+// each tag these events have, with how many have it. a column where they're all the same has nothing to pick
+export function tagsOf(rows) {
+  return TAG_COLUMNS.flatMap((column) => {
+    const counts = new Map();
+    for (const row of rows) for (const tag of tagsIn(row, column)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    return counts.size < 2 ? [] : [...counts].map(([tag, events]) => ({ column, tag, events }));
+  });
+}
+
+// whether an event has any of the tags picked in each column, so two series and Online is either one's online events
+export function hasTags(row, wanted) {
+  return [...groupBy(wanted, ({ column }) => column)].every(([column, tags]) =>
+    tags.some(({ tag }) => tagsIn(row, column).includes(tag)),
+  );
+}
+
 // each player's events, by who they are
 export function eventsByPerson(rows) {
   return groupBy(rows, (row) => String(row._person));

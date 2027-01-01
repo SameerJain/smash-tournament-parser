@@ -33,6 +33,10 @@ def every_event(v):
         table["Held"] = about.Where
     if v.page["kind"] == "series" and v.pick["Weeks"] == "All" and v.has_both("off_week"):
         table["Week"] = about.Weeks
+    # what else was on that day, for the site's tag menu. a page that only ever has singles doesn't need it
+    kinds = v.brackets.singles.map({True: "Side bracket", False: "Doubles"}).mask(v.brackets.main, "Singles")
+    if kinds.nunique() > 1:
+        table["Brackets"] = kinds.groupby(v.brackets.event).agg(lambda held: ", ".join(sorted(set(held), reverse=True)))
     # how many sets each one had, for the list behind Wrapped's count
     event_of = v.brackets.set_index("bracket").event
     sets = v.sets.bracket.map(event_of).value_counts()

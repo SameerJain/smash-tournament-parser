@@ -38,7 +38,7 @@ from cards import CARDS, PAGE_CARDS
 from cards.attendance import attendance, unique_players
 from cards.characters import characters, characters_by_year, likely_range
 from cards.doubles import doubles, doubles_by_partner
-from cards.lists import character_games, event_players, next_event
+from cards.lists import character_games, event_players, every_event, next_event
 from cards.maps import name_areas, usual_venues
 from cards.sets import head_to_head_sets, most_head_to_heads, notable_upsets
 from cards.visits import (
@@ -103,6 +103,32 @@ class AddedSectionsTest(unittest.TestCase):
         result = first_wins(self.view)
         self.assertEqual(result.Event.tolist(), ["First"])
         self.assertEqual(result.Player.tolist(), ["A"])
+
+    def test_every_event_says_which_brackets_it_had(self):
+        self.view.page, self.view.pick = {"kind": "series"}, {"Where": "Offline", "Weeks": "On"}
+        self.view.events = pd.DataFrame(
+            {
+                "date": ["2026-01-02", "2026-01-09"],
+                "name": ["One", "Two"],
+                "link": ["one", "two"],
+                "players": [9, 8],
+                "winner": [1, 2],
+                "series": "S",
+                "game": "Ultimate",
+                "online": False,
+                "off_week": False,
+            },
+            index=["e1", "e2"],
+        )
+        self.view.sets = pd.DataFrame({"bracket": [1]})
+        brackets = {"bracket": [1, 2, 3, 4], "event": ["e1", "e1", "e1", "e2"], "singles": [True, False, True, True]}
+        self.view.brackets = pd.DataFrame({**brackets, "main": [True, False, False, True]})
+        result = every_event(self.view).set_index("Event")
+        self.assertEqual(result.Brackets.to_dict(), {"One": "Singles, Side bracket, Doubles", "Two": "Singles"})
+        self.assertEqual(result._sets.to_dict(), {"One": 1, "Two": 0})
+
+        self.view.brackets = self.view.brackets[self.view.brackets.main]
+        self.assertNotIn("Brackets", every_event(self.view))
 
     def test_consistency_requires_ten_main_brackets_and_deduplicates(self):
         self.view.main_placings = pd.DataFrame(

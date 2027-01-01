@@ -57,7 +57,7 @@ a,
 header {
   padding: 28px 0 20px;
   background: var(--band);
-  color: #fff;
+  color: var(--bright);
 }
 #project-name,
 #lede,
@@ -76,7 +76,7 @@ h1 {
   font-size: 16px;
 }
 header a {
-  color: #fff;
+  color: var(--bright);
 }
 header #clips-button {
   border: 0;
@@ -85,6 +85,14 @@ header #clips-button {
 }
 #clips-button svg {
   fill: var(--game);
+}
+:root[data-theme="dark"] #clips-button {
+  border: 1px solid color-mix(in srgb, var(--bright) 55%, transparent);
+  background: color-mix(in srgb, var(--strong) 40%, #0b0c0e);
+  color: var(--bright);
+}
+:root[data-theme="dark"] #clips-button svg {
+  fill: var(--accent);
 }
 header select {
   color: var(--text);
@@ -174,7 +182,7 @@ header :focus-visible {
     min-height: 40px;
     border-color: #ffffff8c;
     background: none;
-    color: #fff;
+    color: var(--bright);
   }
   #menu-button,
   .menu-viewing,
@@ -322,15 +330,15 @@ button.tile:hover b {
   gap: 4px;
 }
 .view-choices a {
-  border: 0;
+  border-color: transparent;
   color: var(--text);
 }
 .view-choices a:hover {
   background: var(--head-hover);
 }
 .view-choices [aria-current] {
-  background: var(--game);
-  color: #fff;
+  background: var(--strong);
+  color: var(--bright);
   font-weight: 600;
 }
 .next-event {
@@ -345,15 +353,15 @@ button.tile:hover b {
   margin-top: 16px;
 }
 .next-go a {
-  background: var(--game);
-  color: #fff;
+  background: var(--strong);
+  color: var(--bright);
   font-weight: 600;
 }
 
 /* one year at a time on a panel of its own color, so it doesn't read as more of the all-time numbers */
 .year-panel {
-  --text: #fff;
-  --faint: #ffffffc2;
+  --text: var(--bright);
+  --faint: color-mix(in srgb, var(--bright) 76%, transparent);
   --line: #ffffff33;
   --accent: var(--on-panel);
   margin: 0 0 12px;
@@ -362,7 +370,7 @@ button.tile:hover b {
   color: var(--text);
 }
 :root[data-theme="dark"] .year-panel {
-  background: color-mix(in srgb, var(--panel) 72%, #000);
+  background: color-mix(in srgb, var(--panel) 52%, #000);
 }
 .year-panel :is(h3, h4) {
   margin: 0;
@@ -433,9 +441,6 @@ tr:hover > td {
 .trend,
 .year-trend {
   stroke-width: 2;
-}
-.play {
-  padding: 5px 16px;
 }
 .bar i {
   border-radius: 0;
@@ -541,13 +546,8 @@ tr:hover > td {
   }
 }
 
-/* room for a finger */
 @media (pointer: coarse) {
-  button:not(.cell-pick, .tile, .bar),
-  select {
-    min-height: 38px;
-  }
-  td:not(.matrix td) {
+  td:not(.matrix td, .stacked td) {
     padding-block: 8px;
   }
 }
