@@ -110,7 +110,7 @@ totals count up with the chart. Each kind of line has its own color, and so do i
 
 ![Combined page](screenshots/all-page.jpg)
 
-A series page: the entrants line with its 10-bracket average and yearly trend lines.
+A series page: the entrants line with its 10-event average and yearly trend lines.
 
 ![A series page](screenshots/series-page.jpg)
 
